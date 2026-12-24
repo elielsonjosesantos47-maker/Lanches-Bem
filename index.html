@@ -134,14 +134,17 @@
       box-shadow: 0 18px 44px rgba(169, 71, 5, .20);
     }
     .hero::after {
-      content: "🍔";
+      content: "";
       position: absolute;
       right: clamp(20px, 7vw, 90px);
       bottom: -35px;
-      font-size: clamp(110px, 18vw, 220px);
-      opacity: .16;
-      transform: rotate(-13deg);
+      background-imagem: url("Lanches Bem_ O Sabor da Cidade.png");
+      background-repeat: no-repeat;
+      background-position: center;
+      background-size: contain;
+      opacity: 0.20;
       pointer-events: none;
+      z-index: 0;
     }
     .hero-content { position: relative; z-index: 1; max-width: 650px; }
     .eyebrow {
