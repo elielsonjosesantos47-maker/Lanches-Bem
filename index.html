@@ -1,388 +1,893 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Lanches Bem - Oficial</title>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    
-    <style>
-        :root {
-            --primary: #f0efef;
-            --secondary: #f0eded;
-            --dark-bg: #cc650a;
-            --card-bg: #b84e07;
-            --text: #fdf8f8;
-            --text-muted: #fffbfb;
-            --success: #28a745;
-            --accent: #E1306C;
-        }
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#c85a0a">
+  <meta name="description" content="Cardápio digital Lanches Bem. Escolha seus lanches, monte seu pedido e finalize pelo WhatsApp.">
+  <title>Lanches Bem | Cardápio e pedidos</title>
+  <style>
+    :root {
+      --orange: #c85a0a;
+      --orange-dark: #a94705;
+      --orange-light: #fff0e3;
+      --cream: #fffaf5;
+      --ink: #201811;
+      --muted: #76685d;
+      --surface: #ffffff;
+      --line: #eadfd5;
+      --green: #168344;
+      --green-bright: #25d366;
+      --red: #b42318;
+      --shadow: 0 14px 34px rgba(62, 34, 12, .10);
+      --radius: 20px;
+    }
 
-        body {
-            background-color: var(--dark-bg);
-            color: var(--text);
-            font-family: 'Poppins', sans-serif;
-            margin: 0;
-            padding-top: 160px;
-            overflow-x: hidden;
-        }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--cream);
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.5;
+    }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    a { color: inherit; }
 
-        header {
-            position: fixed;
-            top: 0; width: 100%;
-            background: rgba(201, 66, 3, 0.98);
-            backdrop-filter: blur(10px);
-            z-index: 1000;
-            border-bottom: 2px solid var(--primary);
-        }
+    .top-status {
+      min-height: 34px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 7px 16px;
+      color: #fff;
+      background: var(--orange-dark);
+      text-align: center;
+      font-size: .84rem;
+      font-weight: 700;
+      letter-spacing: .01em;
+    }
+    .top-status.is-open { background: #176b3b; }
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(255, 250, 245, .96);
+      border-bottom: 1px solid rgba(201, 90, 10, .13);
+      backdrop-filter: blur(12px);
+    }
+    .header-inner {
+      width: min(1160px, calc(100% - 36px));
+      min-height: 76px;
+      margin: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      text-decoration: none;
+      min-width: 0;
+    }
+    .brand-mark {
+      width: 44px;
+      height: 44px;
+      flex: 0 0 44px;
+      display: grid;
+      place-items: center;
+      border-radius: 14px;
+      color: white;
+      background: linear-gradient(145deg, #f28a2f, var(--orange-dark));
+      box-shadow: 0 7px 16px rgba(200, 90, 10, .23);
+      font-size: 1.35rem;
+    }
+    .brand-name { display: block; font-size: 1.12rem; font-weight: 900; line-height: 1.1; letter-spacing: .015em; }
+    .brand-subtitle { display: block; margin-top: 3px; color: var(--muted); font-size: .69rem; font-weight: 650; letter-spacing: .12em; text-transform: uppercase; }
+    .header-actions { display: flex; align-items: center; gap: 10px; }
+    .icon-link, .cart-trigger {
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      padding: 0 14px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: white;
+      color: var(--ink);
+      text-decoration: none;
+      font-weight: 750;
+      transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+    }
+    .icon-link:hover, .cart-trigger:hover { transform: translateY(-1px); border-color: #e8b58f; box-shadow: 0 7px 16px rgba(62, 34, 12, .08); }
+    .cart-trigger { border-color: var(--orange); background: var(--orange); color: #fff; }
+    .cart-count {
+      min-width: 22px;
+      height: 22px;
+      padding: 0 6px;
+      display: inline-grid;
+      place-items: center;
+      border-radius: 999px;
+      background: white;
+      color: var(--orange-dark);
+      font-size: .75rem;
+      font-weight: 900;
+    }
 
-        .header-container {
-            max-width: 1200px;
-            margin: 0 auto;
-            padding: 10px 20px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
+    .page-shell { width: min(1160px, calc(100% - 36px)); margin: 0 auto; }
+    .hero {
+      position: relative;
+      overflow: hidden;
+      margin: 28px 0 30px;
+      padding: clamp(26px, 5vw, 54px);
+      border-radius: 28px;
+      color: white;
+      background:
+        radial-gradient(circle at 88% 12%, rgba(255,255,255,.18), transparent 26%),
+        radial-gradient(circle at 72% 100%, rgba(255,190,115,.22), transparent 30%),
+        linear-gradient(120deg, #a94705, #d86b14 58%, #ef8b31);
+      box-shadow: 0 18px 44px rgba(169, 71, 5, .20);
+    }
+    .hero::after {
+      content: "🍔";
+      position: absolute;
+      right: clamp(20px, 7vw, 90px);
+      bottom: -35px;
+      font-size: clamp(110px, 18vw, 220px);
+      opacity: .16;
+      transform: rotate(-13deg);
+      pointer-events: none;
+    }
+    .hero-content { position: relative; z-index: 1; max-width: 650px; }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 11px;
+      border: 1px solid rgba(255,255,255,.34);
+      border-radius: 999px;
+      background: rgba(255,255,255,.12);
+      font-size: .78rem;
+      font-weight: 800;
+    }
+    .hero h1 { max-width: 620px; margin: 17px 0 10px; font-size: clamp(2rem, 5vw, 3.65rem); line-height: 1.03; letter-spacing: -.045em; }
+    .hero p { max-width: 520px; margin: 0; color: rgba(255,255,255,.90); font-size: clamp(.96rem, 2vw, 1.08rem); }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 11px; margin-top: 24px; }
+    .btn-primary, .btn-light, .btn-add, .btn-whatsapp, .btn-ghost {
+      min-height: 45px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 0 17px;
+      border: 0;
+      border-radius: 13px;
+      font-weight: 850;
+      text-decoration: none;
+      transition: transform .18s ease, filter .18s ease;
+    }
+    .btn-primary { background: white; color: var(--orange-dark); }
+    .btn-light { border: 1px solid rgba(255,255,255,.4); background: rgba(255,255,255,.12); color: white; }
+    .btn-primary:hover, .btn-light:hover, .btn-add:hover, .btn-whatsapp:hover { transform: translateY(-1px); filter: brightness(1.03); }
 
-        .logo { color: var(--primary); font-weight: 800; font-size: 1.4rem; display: flex; align-items: center; gap: 10px; }
+    .info-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin: 0 0 35px;
+    }
+    .info-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 74px;
+      padding: 14px 16px;
+      border: 1px solid var(--line);
+      border-radius: 17px;
+      background: white;
+    }
+    .info-icon { width: 38px; height: 38px; flex: 0 0 38px; display: grid; place-items: center; border-radius: 12px; background: var(--orange-light); font-size: 1.1rem; }
+    .info-card strong { display: block; font-size: .88rem; }
+    .info-card span { display: block; color: var(--muted); font-size: .76rem; }
 
-        .header-actions {
-            display: flex;
-            align-items: center;
-            gap: 15px;
-        }
+    .menu-heading { display: flex; align-items: end; justify-content: space-between; gap: 18px; margin-bottom: 17px; }
+    .section-kicker { color: var(--orange-dark); font-size: .74rem; font-weight: 900; text-transform: uppercase; letter-spacing: .14em; }
+    .menu-heading h2 { margin: 3px 0 0; font-size: clamp(1.55rem, 3vw, 2rem); letter-spacing: -.035em; }
+    .menu-count { color: var(--muted); font-size: .84rem; white-space: nowrap; }
+    .search-wrap { position: relative; margin-bottom: 16px; }
+    .search-wrap span { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 1.1rem; }
+    .search-input {
+      width: 100%;
+      height: 52px;
+      padding: 0 16px 0 46px;
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      outline: none;
+      background: white;
+      color: var(--ink);
+      box-shadow: 0 3px 12px rgba(62,34,12,.025);
+    }
+    .search-input:focus { border-color: var(--orange); box-shadow: 0 0 0 4px rgba(200,90,10,.10); }
+    .category-nav {
+      display: flex;
+      gap: 9px;
+      overflow-x: auto;
+      padding: 1px 1px 12px;
+      margin-bottom: 14px;
+      scrollbar-width: thin;
+      scrollbar-color: #e5b28d transparent;
+    }
+    .category-btn {
+      flex: 0 0 auto;
+      min-height: 40px;
+      padding: 0 16px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: white;
+      color: #5b4b40;
+      font-size: .84rem;
+      font-weight: 800;
+      transition: background .16s ease, color .16s ease, border-color .16s ease;
+    }
+    .category-btn:hover { border-color: #e8b58f; }
+    .category-btn.active { border-color: var(--orange); background: var(--orange); color: white; }
 
-        .insta-link {
-            color: var(--primary);
-            font-size: 1.5rem;
-            transition: 0.3s;
-        }
+    .product-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 17px; padding-bottom: 56px; }
+    .product-card {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 19px;
+      background: white;
+      box-shadow: 0 6px 20px rgba(62,34,12,.045);
+      transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+    }
+    .product-card:hover { transform: translateY(-3px); border-color: #ecc19f; box-shadow: var(--shadow); }
+    .product-art {
+      position: relative;
+      min-height: 110px;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      background: linear-gradient(135deg, #fff0e3, #ffe1c5);
+    }
+    .product-art::before, .product-art::after { content: ""; position: absolute; border-radius: 50%; border: 1px solid rgba(201,90,10,.10); }
+    .product-art::before { width: 140px; height: 140px; right: -28px; top: -64px; }
+    .product-art::after { width: 100px; height: 100px; left: -28px; bottom: -53px; }
+    .product-emoji { position: relative; z-index: 1; font-size: 3rem; filter: drop-shadow(0 8px 7px rgba(107,56,15,.12)); }
+    .product-content { display: flex; flex: 1; flex-direction: column; padding: 15px; }
+    .product-category { color: var(--orange-dark); font-size: .67rem; font-weight: 900; text-transform: uppercase; letter-spacing: .10em; }
+    .product-title { margin: 5px 0 5px; font-size: 1rem; line-height: 1.25; font-weight: 900; }
+    .product-desc { min-height: 3.9em; margin: 0; color: var(--muted); font-size: .78rem; line-height: 1.45; }
+    .product-bottom { display: flex; align-items: center; justify-content: space-between; gap: 9px; margin-top: auto; padding-top: 14px; }
+    .product-price { color: var(--orange-dark); font-size: 1.08rem; font-weight: 950; white-space: nowrap; }
+    .btn-add { min-height: 39px; padding: 0 13px; border-radius: 11px; background: var(--orange); color: white; font-size: .8rem; }
+    .empty-results { grid-column: 1 / -1; padding: 40px 20px; border: 1px dashed #dfc8b6; border-radius: 18px; color: var(--muted); text-align: center; background: white; }
 
-        .insta-link:hover { color: var(--accent); }
+    .site-footer { padding: 28px 18px 35px; border-top: 1px solid var(--line); background: #fff3e8; text-align: center; }
+    .site-footer strong { display: block; margin-bottom: 5px; font-size: 1rem; }
+    .site-footer p { margin: 0; color: var(--muted); font-size: .82rem; }
+    .footer-social { display: inline-block; margin-top: 11px; color: var(--orange-dark); font-weight: 850; text-decoration: none; }
 
-        .cart-icon { position: relative; background: #222; padding: 10px; border-radius: 12px; cursor: pointer; transition: 0.3s; }
-        #cart-badge { position: absolute; top: -5px; right: -5px; background: #fff; color: #000; font-size: 0.75rem; padding: 2px 7px; border-radius: 50%; font-weight: bold; }
+    .overlay { position: fixed; inset: 0; z-index: 90; background: rgba(25, 16, 10, .58); opacity: 0; visibility: hidden; transition: opacity .25s ease, visibility .25s ease; }
+    .overlay.visible { opacity: 1; visibility: visible; }
+    .cart-drawer {
+      position: fixed;
+      z-index: 100;
+      top: 0;
+      right: 0;
+      width: min(470px, 100%);
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      background: #fffaf5;
+      box-shadow: -18px 0 50px rgba(0,0,0,.18);
+      transform: translateX(105%);
+      transition: transform .28s cubic-bezier(.2,.75,.25,1);
+    }
+    .cart-drawer.open { transform: translateX(0); }
+    .cart-header { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 20px 22px; border-bottom: 1px solid var(--line); background: white; }
+    .cart-header h2 { margin: 0; font-size: 1.2rem; }
+    .cart-header p { margin: 2px 0 0; color: var(--muted); font-size: .76rem; }
+    .close-cart { width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 12px; background: white; color: var(--ink); font-size: 1.35rem; }
+    .cart-scroll { flex: 1; overflow-y: auto; padding: 18px 20px 22px; overscroll-behavior: contain; }
+    .cart-empty { padding: 28px 15px; border: 1px dashed #dfc8b6; border-radius: 16px; color: var(--muted); text-align: center; background: white; }
+    .cart-empty .empty-icon { display: block; margin-bottom: 7px; font-size: 2rem; }
+    .cart-line { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 12px; padding: 13px 0; border-bottom: 1px solid var(--line); }
+    .cart-line-name { display: block; font-size: .9rem; font-weight: 850; }
+    .cart-line-price { display: block; margin-top: 3px; color: var(--orange-dark); font-size: .81rem; font-weight: 800; }
+    .qty-controls { display: flex; align-items: center; gap: 8px; align-self: center; padding: 5px; border: 1px solid var(--line); border-radius: 12px; background: white; }
+    .qty-controls button { width: 27px; height: 27px; border: 0; border-radius: 8px; background: var(--orange-light); color: var(--orange-dark); font-weight: 950; }
+    .qty-value { min-width: 16px; text-align: center; font-size: .84rem; font-weight: 900; }
+    .cart-tools { display: flex; justify-content: flex-end; margin-top: 11px; }
+    .text-button { border: 0; padding: 5px 0; background: transparent; color: var(--red); font-size: .77rem; font-weight: 800; }
+    .checkout-title { margin: 24px 0 12px; font-size: 1rem; }
+    .checkout-form { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
+    .field { min-width: 0; }
+    .field.full { grid-column: 1 / -1; }
+    .field label { display: block; margin: 0 0 5px; color: #55463b; font-size: .76rem; font-weight: 850; }
+    .field input, .field select, .field textarea {
+      width: 100%;
+      min-height: 43px;
+      padding: 10px 11px;
+      border: 1px solid #e3d5c9;
+      border-radius: 10px;
+      outline: none;
+      background: white;
+      color: var(--ink);
+      font-size: .86rem;
+    }
+    .field textarea { min-height: 72px; resize: vertical; }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--orange); box-shadow: 0 0 0 3px rgba(200,90,10,.10); }
+    .field input::placeholder, .field textarea::placeholder { color: #aa9c91; }
+    .hidden { display: none !important; }
+    .checkout-summary { padding: 16px 20px 18px; border-top: 1px solid var(--line); background: white; box-shadow: 0 -8px 25px rgba(62,34,12,.04); }
+    .summary-row { display: flex; justify-content: space-between; gap: 12px; margin: 4px 0; color: var(--muted); font-size: .83rem; }
+    .summary-row strong { color: var(--ink); }
+    .summary-total { display: flex; align-items: center; justify-content: space-between; margin: 11px 0 13px; padding-top: 11px; border-top: 1px dashed var(--line); font-size: 1.1rem; font-weight: 950; }
+    .summary-total span:last-child { color: var(--orange-dark); }
+    .delivery-note { margin: -4px 0 12px; color: var(--muted); font-size: .72rem; line-height: 1.4; }
+    .btn-whatsapp { width: 100%; min-height: 49px; border-radius: 13px; background: var(--green-bright); color: #10351f; font-size: .92rem; }
+    .btn-whatsapp:disabled { cursor: not-allowed; filter: grayscale(.6); opacity: .55; transform: none; }
+    .minimum-note { margin: 9px 0 0; color: var(--muted); font-size: .72rem; text-align: center; }
+    .minimum-note.warning { color: var(--red); font-weight: 800; }
 
-        .category-nav {
-            position: fixed;
-            top: 85px; width: 100%;
-            background: var(--dark-bg);
-            padding: 15px;
-            display: flex; gap: 12px;
-            overflow-x: auto;
-            z-index: 999;
-            border-bottom: 1px solid rgba(0,0,0,0.1);
-        }
+    .toast {
+      position: fixed;
+      z-index: 120;
+      left: 50%;
+      bottom: 22px;
+      max-width: calc(100% - 30px);
+      padding: 12px 17px;
+      border-radius: 12px;
+      background: #251a12;
+      color: white;
+      box-shadow: 0 10px 28px rgba(0,0,0,.18);
+      font-size: .84rem;
+      font-weight: 750;
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, 12px);
+      transition: opacity .2s ease, transform .2s ease;
+    }
+    .toast.visible { opacity: 1; transform: translate(-50%, 0); }
 
-        .cat-btn {
-            background: var(--card-bg);
-            color: var(--text-muted);
-            border: 1px solid rgba(255,255,255,0.2);
-            padding: 8px 20px;
-            border-radius: 50px;
-            white-space: nowrap;
-            cursor: pointer;
-            font-weight: 600;
-            transition: 0.3s;
-        }
-
-        .cat-btn.active { background: var(--primary); color: #b84e07; }
-
-        main { max-width: 1200px; margin: 0 auto; padding: 20px; }
-        .menu-section {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-            gap: 20px;
-        }
-
-        .product-card {
-            background: var(--card-bg);
-            border-radius: 16px;
-            padding: 20px;
-            border: 1px solid rgba(0,0,0,0.1);
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            min-height: 140px;
-        }
-
-        .product-info { display: flex; flex-direction: column; gap: 10px; height: 100%; }
-        .product-title { font-size: 1.1rem; font-weight: 700; margin: 0; color: #fff; }
-        .product-desc { font-size: 0.85rem; color: #eee; line-height: 1.4; margin: 0; }
-        
-        .product-bottom { display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding-top: 15px; }
-        .product-price { color: #fff; font-weight: 700; font-size: 1.1rem; }
-        
-        .btn-add { background: var(--primary); border: none; color: #b84e07; padding: 8px 18px; border-radius: 8px; font-weight: 700; cursor: pointer; }
-
-        .cart-sidebar {
-            position: fixed; right: -100%; top: 0;
-            width: 100%; max-width: 400px; height: 100%;
-            background: #1a1a1a; z-index: 2000;
-            transition: 0.4s; display: flex; flex-direction: column;
-        }
-        .cart-sidebar.open { right: 0; }
-        .cart-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); display: none; z-index: 1500; }
-        
-        .cart-items { flex: 1; overflow-y: auto; padding: 20px; }
-        .cart-item { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; background: #222; padding: 12px; border-radius: 8px; }
-        
-        .qty-btns { display: flex; align-items: center; gap: 10px; }
-        .qty-btns button { background: #333; border: none; color: white; width: 25px; height: 25px; border-radius: 5px; cursor: pointer; }
-
-        .cart-footer { padding: 20px; background: #111; overflow-y: auto; max-height: 80vh; }
-        .checkout-form input, .checkout-form select, .checkout-form textarea {
-            width: 100%; background: #222; border: 1px solid #333; padding: 10px; color: white; border-radius: 8px; margin-bottom: 10px; box-sizing: border-box; font-family: inherit; font-size: 0.9rem;
-        }
-        .checkout-form textarea { resize: none; height: 60px; }
-        .btn-finalizar { background: #25d366; width: 100%; padding: 15px; border: none; border-radius: 10px; color: white; font-weight: 700; font-size: 1.1rem; cursor: pointer; }
-    </style>
+    @media (max-width: 900px) {
+      .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 620px) {
+      .header-inner, .page-shell { width: min(100% - 26px, 1160px); }
+      .header-inner { min-height: 67px; }
+      .brand-mark { width: 40px; height: 40px; flex-basis: 40px; }
+      .brand-name { font-size: 1rem; }
+      .brand-subtitle { font-size: .61rem; }
+      .icon-link { width: 42px; min-width: 42px; padding: 0; font-size: 1.05rem; }
+      .instagram-label { display: none; }
+      .cart-trigger { min-height: 42px; padding: 0 10px; font-size: .83rem; }
+      .hero { margin-top: 17px; margin-bottom: 20px; padding: 26px 22px; border-radius: 22px; }
+      .hero::after { right: -12px; bottom: -29px; font-size: 124px; }
+      .hero h1 { max-width: 360px; font-size: clamp(2rem, 10vw, 2.8rem); }
+      .hero p { max-width: 310px; font-size: .91rem; }
+      .hero-actions { margin-top: 18px; }
+      .btn-primary, .btn-light { min-height: 42px; padding: 0 13px; font-size: .82rem; }
+      .info-strip { grid-template-columns: 1fr; gap: 8px; margin-bottom: 26px; }
+      .info-card { min-height: 62px; padding: 10px 13px; }
+      .menu-heading { align-items: start; }
+      .menu-count { padding-top: 9px; font-size: .73rem; }
+      .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .product-art { min-height: 87px; }
+      .product-emoji { font-size: 2.45rem; }
+      .product-content { padding: 11px; }
+      .product-title { font-size: .89rem; }
+      .product-desc { min-height: 4.8em; font-size: .72rem; }
+      .product-bottom { align-items: flex-start; flex-direction: column; gap: 8px; padding-top: 11px; }
+      .product-price { font-size: 1rem; }
+      .btn-add { width: 100%; min-height: 36px; }
+      .cart-scroll { padding: 15px 15px 20px; }
+      .cart-header { padding: 15px; }
+      .checkout-summary { padding: 13px 15px 15px; }
+    }
+    @media (max-width: 370px) {
+      .product-grid { grid-template-columns: 1fr; }
+      .product-art { min-height: 105px; }
+      .product-desc { min-height: 0; }
+      .product-bottom { align-items: center; flex-direction: row; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+    }
+  </style>
 </head>
 <body>
+  <div id="status-loja" class="top-status" role="status" aria-live="polite">Verificando horário de funcionamento...</div>
 
-    <header>
-        <div id="status-loja" style="text-align:center; padding:5px; font-size: 0.85rem; font-weight:bold;"></div>
-        <div class="header-container">
-            <div class="logo"><i class="fa-solid fa-fire"></i> LANCHES BEM</div>
-            <div class="header-actions">
-                <a href="https://instagram.com/lanches_bem_mtz" target="_blank" class="insta-link"><i class="fa-brands fa-instagram"></i></a>
-                <div class="cart-icon" onclick="toggleCart()">
-                    <i class="fa-solid fa-cart-shopping"></i>
-                    <span id="cart-badge">0</span>
-                </div>
-            </div>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#inicio" aria-label="Lanches Bem - início">
+        <span class="brand-mark" aria-hidden="true">🔥</span>
+        <span>
+          <span class="brand-name">LANCHES BEM</span>
+          <span class="brand-subtitle">Sabor que dá vontade</span>
+        </span>
+      </a>
+      <div class="header-actions">
+        <a class="icon-link" href="https://instagram.com/lanches_bem_mtz" target="_blank" rel="noopener noreferrer" aria-label="Instagram Lanches Bem">
+          <span aria-hidden="true">◎</span><span class="instagram-label">Instagram</span>
+        </a>
+        <button class="cart-trigger" type="button" onclick="toggleCart(true)" aria-controls="cart-drawer" aria-expanded="false">
+          <span aria-hidden="true">🛒</span> Carrinho <span id="cart-badge" class="cart-count">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="inicio" class="page-shell">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-content">
+        <span class="eyebrow">🍔 PEDIU, CHEGOU, MATOU A FOME</span>
+        <h1 id="hero-title">Seu próximo lanche favorito está aqui.</h1>
+        <p>Confira nosso cardápio, escolha seus produtos e envie seu pedido diretamente pelo WhatsApp.</p>
+        <div class="hero-actions">
+          <a class="btn-primary" href="#cardapio">Ver cardápio <span aria-hidden="true">↓</span></a>
+          <a class="btn-light" href="https://instagram.com/lanches_bem_mtz" target="_blank" rel="noopener noreferrer">Acompanhar no Instagram ↗</a>
         </div>
-    </header>
+      </div>
+    </section>
 
-    <nav class="category-nav">
-        <button class="cat-btn active" onclick="filterMenu('todos', this)">Todos</button>
-        <button class="cat-btn" onclick="filterMenu('Combos', this)">Combos</button>
-        <button class="cat-btn" onclick="filterMenu('Burgers', this)">Burgers</button>
-        <button class="cat-btn" onclick="filterMenu('Burgers Caseiros', this)">Burgers Caseiros</button>
-        <button class="cat-btn" onclick="filterMenu('Passaportes', this)">Passaportes</button>
-        <button class="cat-btn" onclick="filterMenu('Pasteis', this)">Pasteis</button>
-        <button class="cat-btn" onclick="filterMenu('Porções', this)">Porções</button>
-        <button class="cat-btn" onclick="filterMenu('Bebidas', this)">Bebidas</button>
-    </nav>
+    <section class="info-strip" aria-label="Informações de atendimento">
+      <div class="info-card"><span class="info-icon" aria-hidden="true">🕖</span><div><strong>19h às 23h</strong><span>Horário de funcionamento</span></div></div>
+      <div class="info-card"><span class="info-icon" aria-hidden="true">🛵</span><div><strong>Entrega e retirada</strong><span>Escolha como deseja receber</span></div></div>
+      <div class="info-card"><span class="info-icon" aria-hidden="true">💬</span><div><strong>Pedido pelo WhatsApp</strong><span>Confirmação direto com a loja</span></div></div>
+    </section>
 
-    <main>
-        <div class="menu-section" id="menu-container"></div>
-    </main>
+    <section id="cardapio" aria-labelledby="menu-title">
+      <div class="menu-heading">
+        <div><span class="section-kicker">Feito para matar sua fome</span><h2 id="menu-title">Nosso cardápio</h2></div>
+        <span id="menu-count" class="menu-count">38 produtos</span>
+      </div>
+      <div class="search-wrap">
+        <span aria-hidden="true">⌕</span>
+        <input id="search-input" class="search-input" type="search" placeholder="Pesquisar lanche, porção, bebida..." autocomplete="off" aria-label="Pesquisar produtos">
+      </div>
+      <nav id="category-nav" class="category-nav" aria-label="Categorias do cardápio"></nav>
+      <div id="menu-container" class="product-grid" aria-live="polite"></div>
+    </section>
+  </main>
 
-    <div id="cart-overlay" class="cart-overlay" onclick="toggleCart()"></div>
-    
-    <aside id="cart-sidebar" class="cart-sidebar">
-        <div style="padding: 20px; border-bottom: 1px solid #333; display: flex; justify-content: space-between; align-items: center;">
-            <h3 style="margin:0">Seu Carrinho</h3>
-            <i class="fa-solid fa-xmark" onclick="toggleCart()" style="cursor:pointer; font-size: 1.5rem;"></i>
+  <footer class="site-footer">
+    <strong>LANCHES BEM</strong>
+    <p>Obrigado por escolher a gente. Bom apetite!</p>
+    <a class="footer-social" href="https://instagram.com/lanches_bem_mtz" target="_blank" rel="noopener noreferrer">@lanches_bem_mtz ↗</a>
+  </footer>
+
+  <div id="cart-overlay" class="overlay" onclick="toggleCart(false)" aria-hidden="true"></div>
+  <aside id="cart-drawer" class="cart-drawer" aria-label="Carrinho de compras" aria-hidden="true">
+    <div class="cart-header">
+      <div><h2>Seu pedido 🛒</h2><p>Confira os itens antes de enviar.</p></div>
+      <button class="close-cart" type="button" onclick="toggleCart(false)" aria-label="Fechar carrinho">×</button>
+    </div>
+
+    <div class="cart-scroll">
+      <div id="cart-items"></div>
+      <div class="cart-tools"><button class="text-button" type="button" onclick="limparCarrinho()">Limpar carrinho</button></div>
+
+      <h3 class="checkout-title">Dados para o pedido</h3>
+      <form id="checkout-form" class="checkout-form" onsubmit="finalizarPedido(event)">
+        <div class="field full">
+          <label for="nome">Seu nome *</label>
+          <input id="nome" name="nome" type="text" placeholder="Nome de quem vai receber" autocomplete="name" required maxlength="80">
         </div>
-        
-        <div class="cart-items" id="cart-items"></div>
-
-        <div class="cart-footer">
-            <div style="display: flex; justify-content: space-between; margin-bottom: 15px; font-weight: bold; font-size: 1.2rem;">
-                <span>Total:</span>
-                <span id="cart-total">R$ 0,00</span>
-            </div>
-            <div class="checkout-form">
-                <input type="text" id="nome" placeholder="Seu Nome">
-                <input type="text" id="endereco" placeholder="Endereço Completo">
-                <input type="text" id="contato" placeholder="WhatsApp (DDD)">
-                <textarea id="observacoes" placeholder="Observações (Ex: Sem cebola, ponto da carne, molho à parte...)"></textarea>
-                <select id="pagamento">
-                    <option value="Pix">Pix</option>
-                    <option value="Cartão">Cartão (Maquininha)</option>
-                    <option value="Dinheiro">Dinheiro</option>
-                </select>
-            </div>
-            <button class="btn-finalizar" onclick="enviarWhatsApp()">
-                <i class="fa-brands fa-whatsapp"></i> Enviar Pedido
-            </button>
+        <div class="field full">
+          <label for="contato">WhatsApp / telefone *</label>
+          <input id="contato" name="contato" type="tel" placeholder="(82) 99999-9999" autocomplete="tel" required maxlength="20">
         </div>
-    </aside>
+        <div class="field full">
+          <label for="tipo-atendimento">Como deseja receber? *</label>
+          <select id="tipo-atendimento" name="tipo-atendimento" required onchange="atualizarCamposEntrega()">
+            <option value="entrega">Entrega</option>
+            <option value="retirada">Retirada no estabelecimento</option>
+          </select>
+        </div>
+        <div id="campos-entrega" class="field full">
+          <div class="checkout-form">
+            <div class="field full">
+              <label for="endereco">Rua / avenida *</label>
+              <input id="endereco" name="endereco" type="text" placeholder="Nome da rua ou avenida" autocomplete="street-address" required maxlength="120">
+            </div>
+            <div class="field">
+              <label for="numero">Número *</label>
+              <input id="numero" name="numero" type="text" placeholder="Nº" required maxlength="15">
+            </div>
+            <div class="field">
+              <label for="bairro">Bairro *</label>
+              <input id="bairro" name="bairro" type="text" placeholder="Seu bairro" required maxlength="80">
+            </div>
+            <div class="field full">
+              <label for="referencia">Ponto de referência</label>
+              <input id="referencia" name="referencia" type="text" placeholder="Casa, comércio ou referência próxima" maxlength="120">
+            </div>
+          </div>
+        </div>
+        <div class="field full">
+          <label for="pagamento">Forma de pagamento *</label>
+          <select id="pagamento" name="pagamento" required onchange="atualizarCampoTroco()">
+            <option value="Pix">Pix</option>
+            <option value="Cartão de crédito/débito (maquininha)">Cartão (maquininha)</option>
+            <option value="Dinheiro">Dinheiro</option>
+          </select>
+        </div>
+        <div id="campo-troco" class="field full hidden">
+          <label for="troco">Precisa de troco para quanto?</label>
+          <input id="troco" name="troco" type="text" inputmode="decimal" placeholder="Ex.: R$ 50,00" maxlength="20">
+        </div>
+        <div class="field full">
+          <label for="observacoes">Observações do pedido</label>
+          <textarea id="observacoes" name="observacoes" placeholder="Ex.: sem cebola, molho à parte..." maxlength="500"></textarea>
+        </div>
+      </form>
+    </div>
 
-    <script>
-        const VALOR_MINIMO = 15.00;
-        const HORARIO_FUNCIONAMENTO = { abre: 19, fecha: 23 };
+    <div class="checkout-summary">
+      <div class="summary-row"><span>Subtotal dos produtos</span><strong id="cart-subtotal">R$ 0,00</strong></div>
+      <div id="delivery-fee-row" class="summary-row"><span>Taxa de entrega</span><strong>A confirmar</strong></div>
+      <div class="summary-total"><span>Total dos produtos</span><span id="cart-total">R$ 0,00</span></div>
+      <p id="delivery-note" class="delivery-note">A taxa de entrega será confirmada pela loja no WhatsApp. O total acima não inclui essa taxa.</p>
+      <button id="btn-finalizar" class="btn-whatsapp" form="checkout-form" type="submit">Enviar pedido pelo WhatsApp <span aria-hidden="true">↗</span></button>
+      <p id="minimum-note" class="minimum-note">Pedido mínimo para entrega: R$ 15,00.</p>
+    </div>
+  </aside>
 
-        const produtos = [
-            { id: 1, categoria: 'Burgers', nome: 'Topadão Duplo', preco: 52.90, desc: '4 hambúrguer, 4 salsichas, 4 ovos, 4 presunto, 4 queijo, bacon, frango desfiado, calabresa, cheddar, tomate e alface' },
-            { id: 2, categoria: 'Burgers', nome: 'Topadão', preco: 39.90, desc: '2 hambúrguer, 2 salsichas, 2 ovos, 2 presunto, 2 queijo, bacon, frango desfiado, calabresa, cheddar, tomate e alface' },
-            { id: 3, categoria: 'Burgers', nome: 'X - Tudo', preco: 18.90, desc: 'Hambúrguer, salsicha, ovo, presunto, queijo, bacon, calabresa, cheddar, tomate e alface' },
-            { id: 4, categoria: 'Burgers', nome: 'X - bacon', preco: 18.90, desc: 'Hambúrguer, bacon, presunto, queijo, cheddar, tomate e alface' },
-            { id: 5, categoria: 'Burgers', nome: 'Queijo Duplo', preco: 18.00, desc: 'Hambúrguer, 2 presunto, 2 queijo, tomate, alface e cheddar' },
-            { id: 6, categoria: 'Burgers', nome: 'X - Frango', preco: 17.00, desc: 'Hambúrguer, frango desfiado, milho com ervilha, queijo, presunto, tomate, alface e cheddar' },
-            { id: 7, categoria: 'Burgers', nome: 'X - Calabresa', preco: 17.00, desc: 'Hambúrguer, calabresa, presunto, queijo, tomate, alface e cheddar' },
-            { id: 8, categoria: 'Burgers', nome: 'Minuano', preco: 17.00, desc: 'Hambúrguer, ovo, presunto, queijo, tomate, alface e cheddar' },
-            { id: 9, categoria: 'Burgers', nome: 'X - Burguer', preco: 13.00, desc: 'Hambúrguer, presunto, queijo, tomate, alface e cheddar' },
-            { id: 10, categoria: 'Burgers', nome: 'Americano', preco: 11.00, desc: 'Presunto, queijo, ovo, tomate, alface e cheddar' },
-            { id: 11, categoria: 'Burgers', nome: 'Misto Quente', preco: 8.00, desc: 'Presunto, queijo e cheddar' },
-            { id: 12, categoria: 'Burgers Caseiros', nome: 'X - Tudo Caseiro', preco: 22.00, desc: 'Caseiro, salsicha, ovo, presunto, queijo, bacon, calabresa, cheddar, tomate e alface' },
-            { id: 13, categoria: 'Burgers Caseiros', nome: 'X - Bacon Caseiro', preco: 20.00, desc: 'Hambúrguer caseiro, bacon, presunto, queijo, cheddar, tomate e alface' },
-            { id: 14, categoria: 'Burgers Caseiros', nome: 'X - Burguer Caseiro', preco: 16.90, desc: 'Hambúrguer caseiro, presunto, queijo, tomate, alface e cheddar' },
-            { id: 15, categoria: 'Passaportes', nome: 'Passaporte de Carne', preco: 14.00, desc: 'Carne moída, salsicha, milho e ervilha' },
-            { id: 16, categoria: 'Passaportes', nome: 'Passaporte de Frango', preco: 14.00, desc: 'Frango desfiado, salsicha, milho e ervilha' },
-            { id: 17, categoria: 'Passaportes', nome: 'Passaporte de Misto', preco: 16.00, desc: 'Carne e frango, salsicha, milho e ervilha' },
-            { id: 18, categoria: 'Porções', nome: 'Batata Frita Grande', preco: 23.90, desc: 'Batata frita, calabresa e cheddar' },
-            { id: 19, categoria: 'Porções', nome: 'Batata Frita Pequena', preco: 11.00, desc: 'Batata frita e cheddar' },
-            { id: 20, categoria: 'Porções', nome: 'Batata Frita Minizinha', preco: 6.00, desc: 'Batata frita, ketchup e queijo ralado' },
-            { id: 21, categoria: 'Pasteis', nome: 'Pastel de Carne', preco: 6.00, desc: 'Recheio de carne moída' },
-            { id: 22, categoria: 'Pasteis', nome: 'Pastel de Frango', preco: 6.00, desc: 'Recheio de frango desfiado' },
-            { id: 23, categoria: 'Pasteis', nome: 'Pastel de Queijo', preco: 6.00, desc: 'Recheio de queijo coalho derretido' },
-            { id: 24, categoria: 'Pasteis', nome: 'Pastel de Misto', preco: 6.00, desc: 'Recheio de presunto e queijo' },
-            { id: 25, categoria: 'Pasteis', nome: 'Pastel de Frango com Queijo', preco: 8.00, desc: 'Frango desfiado com queijo coalho' },
-            { id: 26, categoria: 'Pasteis', nome: 'Pastel de Carne com Queijo', preco: 8.00, desc: 'Carne moída com queijo coalho ' },
-            { id: 27, categoria: 'Bebidas', nome: 'Coca - Cola em lata 350ml', preco: 5.00, desc: 'Lata 350ml' },
-            { id: 28, categoria: 'Bebidas', nome: 'Caçulinha', preco: 3.00, desc: 'Refrigerante caçulinha' },
-            { id: 29, categoria: 'Bebidas', nome: 'Pepsi 1L', preco: 7.00, desc: 'Garrafa 1 Litro' },
-            { id: 30, categoria: 'Bebidas', nome: 'Antartica 1L', preco: 7.00, desc: 'Guaraná Antarctica 1 Litro' },
-            { id: 31, categoria: 'Bebidas', nome: 'Coca - Cola 2L', preco: 12.00, desc: 'Garrafa 2 Litros' },
-            { id: 32, categoria: 'Bebidas', nome: 'Fanta Laranja 2L', preco: 12.00, desc: 'Garrafa 2 Litros' },
-            { id: 33, categoria: 'Bebidas', nome: 'Pepsi 2L', preco: 10.00, desc: 'Garrafa 2 Litros' },
-            { id: 34, categoria: 'Bebidas', nome: 'Antartica 2L', preco: 10.00, desc: 'Guaraná Antarctica 2 Litros' },
-            { id: 35, categoria: 'Combos', nome: 'Combo Topadão Individual', preco: 49.90, desc: 'Acompanha topadão normal, batata mini e refrigerante pequeno' },
-            { id: 36, categoria: 'Combos', nome: 'Combo X-burguer + Batata Mini + Caçulinha', preco: 21.90, desc: 'X-burguer padrão, batata mini e um refrigerante caçulinha' },
-            { id: 37, categoria: 'Combos', nome: 'Combo X-Tudo + Batata Pequena + Refri em Lata', preco: 32.90, desc: 'X-Tudo completo, batata frita pequena e refri em lata 350ml' },
-            { id: 38, categoria: 'Combos', nome: 'Combo 2 X-Frango + Batata Grande', preco: 52.90, desc: '2 sanduíches X-Frango e uma porção de batata frita grande' },
-        ];
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-        let carrinho = [];
+  <script>
+    // CONFIGURAÇÕES ORIGINAIS DA LOJA
+    const CONFIG = {
+      valorMinimoEntrega: 15.00,
+      horarioAbre: 19,
+      horarioFecha: 23,
+      fusoHorario: 'America/Maceio',
+      whatsapp: '5582991675574',
+      instagram: 'https://instagram.com/lanches_bem_mtz'
+    };
 
-        function lojaAberta() {
-            const hora = new Date().getHours();
-            return hora >= HORARIO_FUNCIONAMENTO.abre && hora < HORARIO_FUNCIONAMENTO.fecha;
-        }
+    // Catálogo original: 38 produtos, categorias, descrições e preços preservados.
+    const produtos = [
+      { id: 1, categoria: 'Burgers', nome: 'Topadão Duplo', preco: 52.90, desc: '4 hambúrguer, 4 salsichas, 4 ovos, 4 presunto, 4 queijo, bacon, frango desfiado, calabresa, cheddar, tomate e alface' },
+      { id: 2, categoria: 'Burgers', nome: 'Topadão', preco: 39.90, desc: '2 hambúrguer, 2 salsichas, 2 ovos, 2 presunto, 2 queijo, bacon, frango desfiado, calabresa, cheddar, tomate e alface' },
+      { id: 3, categoria: 'Burgers', nome: 'X - Tudo', preco: 18.90, desc: 'Hambúrguer, salsicha, ovo, presunto, queijo, bacon, calabresa, cheddar, tomate e alface' },
+      { id: 4, categoria: 'Burgers', nome: 'X - bacon', preco: 18.90, desc: 'Hambúrguer, bacon, presunto, queijo, cheddar, tomate e alface' },
+      { id: 5, categoria: 'Burgers', nome: 'Queijo Duplo', preco: 18.00, desc: 'Hambúrguer, 2 presunto, 2 queijo, tomate, alface e cheddar' },
+      { id: 6, categoria: 'Burgers', nome: 'X - Frango', preco: 17.00, desc: 'Hambúrguer, frango desfiado, milho com ervilha, queijo, presunto, tomate, alface e cheddar' },
+      { id: 7, categoria: 'Burgers', nome: 'X - Calabresa', preco: 17.00, desc: 'Hambúrguer, calabresa, presunto, queijo, tomate, alface e cheddar' },
+      { id: 8, categoria: 'Burgers', nome: 'Minuano', preco: 17.00, desc: 'Hambúrguer, ovo, presunto, queijo, tomate, alface e cheddar' },
+      { id: 9, categoria: 'Burgers', nome: 'X - Burguer', preco: 13.00, desc: 'Hambúrguer, presunto, queijo, tomate, alface e cheddar' },
+      { id: 10, categoria: 'Burgers', nome: 'Americano', preco: 11.00, desc: 'Presunto, queijo, ovo, tomate, alface e cheddar' },
+      { id: 11, categoria: 'Burgers', nome: 'Misto Quente', preco: 8.00, desc: 'Presunto, queijo e cheddar' },
+      { id: 12, categoria: 'Burgers Caseiros', nome: 'X - Tudo Caseiro', preco: 22.00, desc: 'Hambúrguer caseiro, salsicha, ovo, presunto, queijo, bacon, calabresa, cheddar, tomate e alface' },
+      { id: 13, categoria: 'Burgers Caseiros', nome: 'X - Bacon Caseiro', preco: 20.00, desc: 'Hambúrguer caseiro, bacon, presunto, queijo, cheddar, tomate e alface' },
+      { id: 14, categoria: 'Burgers Caseiros', nome: 'X - Burguer Caseiro', preco: 16.90, desc: 'Hambúrguer caseiro, presunto, queijo, tomate, alface e cheddar' },
+      { id: 15, categoria: 'Passaportes', nome: 'Passaporte de Carne', preco: 14.00, desc: 'Carne moída, salsicha, milho e ervilha' },
+      { id: 16, categoria: 'Passaportes', nome: 'Passaporte de Frango', preco: 14.00, desc: 'Frango desfiado, salsicha, milho e ervilha' },
+      { id: 17, categoria: 'Passaportes', nome: 'Passaporte de Misto', preco: 16.00, desc: 'Carne e frango, salsicha, milho e ervilha' },
+      { id: 18, categoria: 'Porções', nome: 'Batata Frita Grande', preco: 23.90, desc: 'Batata frita, calabresa e cheddar' },
+      { id: 19, categoria: 'Porções', nome: 'Batata Frita Pequena', preco: 11.00, desc: 'Batata frita e cheddar' },
+      { id: 20, categoria: 'Porções', nome: 'Batata Frita Minizinha', preco: 6.00, desc: 'Batata frita, ketchup e queijo ralado' },
+      { id: 21, categoria: 'Pasteis', nome: 'Pastel de Carne', preco: 6.00, desc: 'Recheio de carne moída' },
+      { id: 22, categoria: 'Pasteis', nome: 'Pastel de Frango', preco: 6.00, desc: 'Recheio de frango desfiado' },
+      { id: 23, categoria: 'Pasteis', nome: 'Pastel de Queijo', preco: 6.00, desc: 'Recheio de queijo coalho derretido' },
+      { id: 24, categoria: 'Pasteis', nome: 'Pastel de Misto', preco: 6.00, desc: 'Recheio de presunto e queijo' },
+      { id: 25, categoria: 'Pasteis', nome: 'Pastel de Frango com Queijo', preco: 8.00, desc: 'Frango desfiado com queijo coalho' },
+      { id: 26, categoria: 'Pasteis', nome: 'Pastel de Carne com Queijo', preco: 8.00, desc: 'Carne moída com queijo coalho ' },
+      { id: 27, categoria: 'Bebidas', nome: 'Coca - Cola em lata 350ml', preco: 5.00, desc: 'Lata 350ml' },
+      { id: 28, categoria: 'Bebidas', nome: 'Caçulinha', preco: 3.00, desc: 'Refrigerante caçulinha' },
+      { id: 29, categoria: 'Bebidas', nome: 'Pepsi 1L', preco: 7.00, desc: 'Garrafa 1 Litro' },
+      { id: 30, categoria: 'Bebidas', nome: 'Antartica 1L', preco: 7.00, desc: 'Guaraná Antarctica 1 Litro' },
+      { id: 31, categoria: 'Bebidas', nome: 'Coca - Cola 2L', preco: 12.00, desc: 'Garrafa 2 Litros' },
+      { id: 32, categoria: 'Bebidas', nome: 'Fanta Laranja 2L', preco: 12.00, desc: 'Garrafa 2 Litros' },
+      { id: 33, categoria: 'Bebidas', nome: 'Pepsi 2L', preco: 10.00, desc: 'Garrafa 2 Litros' },
+      { id: 34, categoria: 'Bebidas', nome: 'Antartica 2L', preco: 10.00, desc: 'Guaraná Antarctica 2 Litros' },
+      { id: 35, categoria: 'Combos', nome: 'Combo Topadão Individual', preco: 49.90, desc: 'Acompanha topadão normal, batata mini e refrigerante pequeno' },
+      { id: 36, categoria: 'Combos', nome: 'Combo X-burguer + Batata Mini + Caçulinha', preco: 21.90, desc: 'X-burguer padrão, batata mini e um refrigerante caçulinha' },
+      { id: 37, categoria: 'Combos', nome: 'Combo X-Tudo + Batata Pequena + Refri em Lata', preco: 32.90, desc: 'X-Tudo completo, batata frita pequena e refri em lata 350ml' },
+      { id: 38, categoria: 'Combos', nome: 'Combo 2 X-Frango + Batata Grande', preco: 52.90, desc: '2 sanduíches X-Frango e uma porção de batata frita grande' }
+    ];
 
-        function filterMenu(cat, btn) {
-            document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
-            renderizar(cat);
-        }
+    const ordemCategorias = ['Burgers', 'Burgers Caseiros', 'Passaportes', 'Porções', 'Pasteis', 'Bebidas', 'Combos'];
+    const nomesCategorias = { 'Burgers': 'Burgers', 'Burgers Caseiros': 'Burgers caseiros', 'Passaportes': 'Passaportes', 'Porções': 'Porções', 'Pasteis': 'Pastéis', 'Bebidas': 'Bebidas', 'Combos': 'Combos' };
+    const emojisCategorias = { 'Burgers': '🍔', 'Burgers Caseiros': '🍔', 'Passaportes': '🌭', 'Porções': '🍟', 'Pasteis': '🥟', 'Bebidas': '🥤', 'Combos': '🍔' };
 
-        function renderizar(categoria = 'todos') {
-            const container = document.getElementById('menu-container');
-            const filtrados = categoria === 'todos' ? produtos : produtos.filter(p => p.categoria === categoria);
-            
-            container.innerHTML = filtrados.map(p => `
-                <div class="product-card">
-                    <div class="product-info">
-                        <h4 class="product-title">${p.nome}</h4>
-                        <p class="product-desc">${p.desc}</p>
-                    </div>
-                    <div class="product-bottom">
-                        <span class="product-price">R$ ${p.preco.toFixed(2).replace('.',',')}</span>
-                        <button class="btn-add" onclick="adicionarAoCarrinho(${p.id})">Adicionar</button>
-                    </div>
-                </div>
-            `).join('');
-        }
+    let carrinho = [];
+    let categoriaAtiva = 'Todos';
+    let toastTimer = null;
 
-        function adicionarAoCarrinho(id) {
-            const item = carrinho.find(i => i.id === id);
-            if (item) item.qtd++;
-            else carrinho.push({ ...produtos.find(p => p.id === id), qtd: 1 });
-            atualizarInterface();
-        }
+    const menuContainer = document.getElementById('menu-container');
+    const categoryNav = document.getElementById('category-nav');
+    const searchInput = document.getElementById('search-input');
 
-        function alterarQtd(id, delta) {
-            const index = carrinho.findIndex(i => i.id === id);
-            if (index !== -1) {
-                carrinho[index].qtd += delta;
-                if (carrinho[index].qtd <= 0) carrinho.splice(index, 1);
-            }
-            atualizarInterface();
-        }
+    function moeda(valor) {
+      return Number(valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
 
-        function atualizarInterface() {
-            const totalItens = carrinho.reduce((sum, item) => sum + item.qtd, 0);
-            document.getElementById('cart-badge').innerText = totalItens;
+    function escaparHTML(valor) {
+      return String(valor).replace(/[&<>"']/g, caractere => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' })[caractere]);
+    }
 
-            const itemsCont = document.getElementById('cart-items');
-            itemsCont.innerHTML = carrinho.map(i => `
-                <div class="cart-item">
-                    <div>
-                        <div style="font-weight:600; color: white;">${i.nome}</div>
-                        <div style="color:#25d366; font-size:0.9rem">R$ ${(i.preco * i.qtd).toFixed(2).replace('.',',')}</div>
-                    </div>
-                    <div class="qty-btns">
-                        <button onclick="alterarQtd(${i.id}, -1)">-</button>
-                        <span>${i.qtd}</span>
-                        <button onclick="alterarQtd(${i.id}, 1)">+</button>
-                    </div>
-                </div>
-            `).join('');
+    function horarioAtualMaceio() {
+      const partes = new Intl.DateTimeFormat('pt-BR', {
+        timeZone: CONFIG.fusoHorario,
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23'
+      }).formatToParts(new Date());
+      const hora = Number(partes.find(p => p.type === 'hour').value);
+      const minuto = Number(partes.find(p => p.type === 'minute').value);
+      return hora * 60 + minuto;
+    }
 
-            const totalValor = carrinho.reduce((sum, item) => sum + (item.preco * item.qtd), 0);
-            document.getElementById('cart-total').innerText = `R$ ${totalValor.toFixed(2).replace('.',',')}`;
-        }
+    function lojaAberta() {
+      const agora = horarioAtualMaceio();
+      return agora >= CONFIG.horarioAbre * 60 && agora < CONFIG.horarioFecha * 60;
+    }
 
-        function toggleCart() {
-            document.getElementById('cart-sidebar').classList.toggle('open');
-            const overlay = document.getElementById('cart-overlay');
-            overlay.style.display = overlay.style.display === 'block' ? 'none' : 'block';
-        }
+    function atualizarStatusLoja() {
+      const status = document.getElementById('status-loja');
+      const aberta = lojaAberta();
+      if (aberta) {
+        status.textContent = '🟢 Estamos abertos! Recebendo pedidos até 23h.';
+        status.classList.add('is-open');
+      } else {
+        status.textContent = '🔴 Estamos fechados. Funcionamento diário das 19h às 23h.';
+        status.classList.remove('is-open');
+      }
+      atualizarAvisoCheckout();
+    }
 
-        function enviarWhatsApp() {
-            const nome = document.getElementById('nome').value;
-            const endereco = document.getElementById('endereco').value;
-            const contato = document.getElementById('contato').value;
-            const obs = document.getElementById('observacoes').value;
-            const pag = document.getElementById('pagamento').value;
-            const total = carrinho.reduce((sum, item) => sum + (item.preco * item.qtd), 0);
+    function criarCategorias() {
+      const categorias = ['Todos', ...ordemCategorias];
+      categoryNav.innerHTML = categorias.map(cat => {
+        const rotulo = cat === 'Todos' ? 'Todos' : nomesCategorias[cat];
+        return `<button class="category-btn ${cat === categoriaAtiva ? 'active' : ''}" type="button" data-category="${escaparHTML(cat)}" aria-pressed="${cat === categoriaAtiva}">${escaparHTML(rotulo)}</button>`;
+      }).join('');
+      categoryNav.querySelectorAll('button').forEach(botao => {
+        botao.addEventListener('click', () => {
+          categoriaAtiva = botao.dataset.category;
+          criarCategorias();
+          renderizarProdutos();
+        });
+      });
+    }
 
-            if (!lojaAberta()) {
-                alert("🔴 A loja está fechada agora. Funcionamos das 19h às 23h!");
-                return;
-            }
+    function renderizarProdutos() {
+      const termo = searchInput.value.trim().toLocaleLowerCase('pt-BR');
+      const filtrados = produtos.filter(produto => {
+        const correspondeCategoria = categoriaAtiva === 'Todos' || produto.categoria === categoriaAtiva;
+        const texto = `${produto.nome} ${produto.desc} ${produto.categoria}`.toLocaleLowerCase('pt-BR');
+        return correspondeCategoria && texto.includes(termo);
+      });
 
-            if (!nome || !endereco || !contato || carrinho.length === 0) {
-                alert("Preencha todos os dados e adicione itens ao carrinho!");
-                return;
-            }
+      document.getElementById('menu-count').textContent = `${filtrados.length} ${filtrados.length === 1 ? 'produto' : 'produtos'}`;
+      if (!filtrados.length) {
+        menuContainer.innerHTML = '<div class="empty-results"><strong>Nenhum produto encontrado.</strong><br>Tente outro nome ou escolha uma categoria diferente.</div>';
+        return;
+      }
 
-            if (total < VALOR_MINIMO) {
-                alert(`O valor mínimo para entrega é R$ ${VALOR_MINIMO.toFixed(2).replace('.',',')}`);
-                return;
-            }
+      menuContainer.innerHTML = filtrados.map(produto => `
+        <article class="product-card">
+          <div class="product-art" aria-hidden="true"><span class="product-emoji">${emojisCategorias[produto.categoria] || '🍽️'}</span></div>
+          <div class="product-content">
+            <span class="product-category">${escaparHTML(nomesCategorias[produto.categoria] || produto.categoria)}</span>
+            <h3 class="product-title">${escaparHTML(produto.nome)}</h3>
+            <p class="product-desc">${escaparHTML(produto.desc)}</p>
+            <div class="product-bottom">
+              <span class="product-price">${moeda(produto.preco)}</span>
+              <button class="btn-add" type="button" onclick="adicionarAoCarrinho(${produto.id})" aria-label="Adicionar ${escaparHTML(produto.nome)} ao carrinho">+ Adicionar</button>
+            </div>
+          </div>
+        </article>
+      `).join('');
+    }
 
-            let msg = `*NOVO PEDIDO - LANCHES BEM*\n\n`;
-            msg += `*Cliente:* ${nome}\n`;
-            msg += `*Endereço:* ${endereco}\n`;
-            msg += `*Contato:* ${contato}\n\n`;
-            
-            msg += `*ITENS:*\n`;
-            carrinho.forEach(i => {
-                msg += `✅ ${i.qtd}x ${i.nome} - R$ ${(i.preco * i.qtd).toFixed(2).replace('.',',')}\n`;
-            });
+    function adicionarAoCarrinho(id) {
+      const produto = produtos.find(item => item.id === id);
+      if (!produto) return;
+      const existente = carrinho.find(item => item.id === id);
+      if (existente) existente.qtd += 1;
+      else carrinho.push({ ...produto, qtd: 1 });
+      atualizarCarrinho();
+      mostrarToast(`${produto.nome} adicionado ao carrinho.`);
+    }
 
-            if(obs) {
-                msg += `\n*OBSERVAÇÕES:* ${obs}\n`;
-            }
+    function alterarQuantidade(id, variacao) {
+      const item = carrinho.find(produto => produto.id === id);
+      if (!item) return;
+      item.qtd += variacao;
+      if (item.qtd <= 0) carrinho = carrinho.filter(produto => produto.id !== id);
+      atualizarCarrinho();
+    }
 
-            msg += `\n*TOTAL: R$ ${total.toFixed(2).replace('.',',')}*`;
-            msg += `\n*Pagamento:* ${pag}`;
+    function limparCarrinho() {
+      if (!carrinho.length) return;
+      carrinho = [];
+      atualizarCarrinho();
+      mostrarToast('Carrinho limpo.');
+    }
 
-            window.open(`https://wa.me/5582991675574?text=${encodeURIComponent(msg)}`);
-        }
+    function calcularSubtotal() {
+      return carrinho.reduce((total, item) => total + item.preco * item.qtd, 0);
+    }
 
-        function atualizarStatusLoja() {
-            const statusDiv = document.getElementById("status-loja");
-            if (lojaAberta()) {
-                statusDiv.innerHTML = "🟢 ABERTO AGORA";
-                statusDiv.style.background = "#28a745";
-                statusDiv.style.color = "#fff";
-            } else {
-                statusDiv.innerHTML = "🔴 FECHADO - ABRIMOS ÀS 19H";
-                statusDiv.style.background = "#dc3545";
-                statusDiv.style.color = "#fff";
-            }
-        }
+    function renderizarItensCarrinho() {
+      const area = document.getElementById('cart-items');
+      if (!carrinho.length) {
+        area.innerHTML = '<div class="cart-empty"><span class="empty-icon" aria-hidden="true">🛍️</span><strong>Seu carrinho está vazio.</strong><br>Adicione os produtos do cardápio para montar seu pedido.</div>';
+        return;
+      }
 
-        renderizar();
+      area.innerHTML = carrinho.map(item => `
+        <div class="cart-line">
+          <div>
+            <span class="cart-line-name">${escaparHTML(item.nome)}</span>
+            <span class="cart-line-price">${moeda(item.preco * item.qtd)}</span>
+            <span style="display:block;color:#76685d;font-size:.72rem;margin-top:2px">${moeda(item.preco)} cada</span>
+          </div>
+          <div class="qty-controls" aria-label="Quantidade de ${escaparHTML(item.nome)}">
+            <button type="button" onclick="alterarQuantidade(${item.id}, -1)" aria-label="Diminuir quantidade">−</button>
+            <span class="qty-value">${item.qtd}</span>
+            <button type="button" onclick="alterarQuantidade(${item.id}, 1)" aria-label="Aumentar quantidade">+</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function atualizarAvisoCheckout() {
+      const nota = document.getElementById('minimum-note');
+      const botao = document.getElementById('btn-finalizar');
+      const tipo = document.getElementById('tipo-atendimento').value;
+      const subtotal = calcularSubtotal();
+      const abaixoMinimo = tipo === 'entrega' && subtotal > 0 && subtotal < CONFIG.valorMinimoEntrega;
+      const aberta = lojaAberta();
+
+      nota.classList.toggle('warning', abaixoMinimo);
+      if (!aberta) nota.textContent = 'A loja está fechada. Os pedidos podem ser enviados durante o horário das 19h às 23h.';
+      else if (abaixoMinimo) nota.textContent = `Faltam ${moeda(CONFIG.valorMinimoEntrega - subtotal)} para atingir o pedido mínimo de entrega.`;
+      else if (tipo === 'entrega') nota.textContent = `Pedido mínimo para entrega: ${moeda(CONFIG.valorMinimoEntrega)}.`;
+      else nota.textContent = 'Retirada no estabelecimento: sem pedido mínimo definido.';
+
+      botao.disabled = !carrinho.length || !aberta || abaixoMinimo;
+    }
+
+    function atualizarCarrinho() {
+      const quantidade = carrinho.reduce((soma, item) => soma + item.qtd, 0);
+      const subtotal = calcularSubtotal();
+      document.getElementById('cart-badge').textContent = quantidade;
+      document.getElementById('cart-subtotal').textContent = moeda(subtotal);
+      document.getElementById('cart-total').textContent = moeda(subtotal);
+      renderizarItensCarrinho();
+      atualizarAvisoCheckout();
+    }
+
+    function atualizarCamposEntrega() {
+      const tipo = document.getElementById('tipo-atendimento').value;
+      const entrega = tipo === 'entrega';
+      const campos = document.getElementById('campos-entrega');
+      campos.classList.toggle('hidden', !entrega);
+      ['endereco', 'numero', 'bairro'].forEach(id => {
+        const campo = document.getElementById(id);
+        campo.required = entrega;
+        if (!entrega) campo.value = '';
+      });
+      document.getElementById('referencia').value = entrega ? document.getElementById('referencia').value : '';
+      document.getElementById('delivery-fee-row').classList.toggle('hidden', !entrega);
+      document.getElementById('delivery-note').classList.toggle('hidden', !entrega);
+      atualizarAvisoCheckout();
+    }
+
+    function atualizarCampoTroco() {
+      const dinheiro = document.getElementById('pagamento').value === 'Dinheiro';
+      document.getElementById('campo-troco').classList.toggle('hidden', !dinheiro);
+      if (!dinheiro) document.getElementById('troco').value = '';
+    }
+
+    function toggleCart(abrir) {
+      const drawer = document.getElementById('cart-drawer');
+      const overlay = document.getElementById('cart-overlay');
+      const trigger = document.querySelector('.cart-trigger');
+      drawer.classList.toggle('open', abrir);
+      overlay.classList.toggle('visible', abrir);
+      drawer.setAttribute('aria-hidden', String(!abrir));
+      trigger.setAttribute('aria-expanded', String(abrir));
+      document.body.style.overflow = abrir ? 'hidden' : '';
+      if (abrir) setTimeout(() => document.getElementById('nome').focus(), 160);
+    }
+
+    function mostrarToast(mensagem) {
+      const toast = document.getElementById('toast');
+      toast.textContent = mensagem;
+      toast.classList.add('visible');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('visible'), 2300);
+    }
+
+    function finalizarPedido(evento) {
+      evento.preventDefault();
+      if (!carrinho.length) {
+        mostrarToast('Adicione pelo menos um produto ao carrinho.');
+        return;
+      }
+      if (!lojaAberta()) {
+        alert('A loja está fechada. Funcionamos diariamente das 19h às 23h.');
         atualizarStatusLoja();
-        setInterval(atualizarStatusLoja, 60000);
-    </script>
+        return;
+      }
+
+      const form = document.getElementById('checkout-form');
+      const tipo = document.getElementById('tipo-atendimento').value;
+      const subtotal = calcularSubtotal();
+      if (tipo === 'entrega' && subtotal < CONFIG.valorMinimoEntrega) {
+        alert(`O valor mínimo para entrega é ${moeda(CONFIG.valorMinimoEntrega)}.`);
+        return;
+      }
+      if (!form.reportValidity()) return;
+
+      const dados = new FormData(form);
+      const nome = String(dados.get('nome') || '').trim();
+      const contato = String(dados.get('contato') || '').trim();
+      const endereco = String(dados.get('endereco') || '').trim();
+      const numero = String(dados.get('numero') || '').trim();
+      const bairro = String(dados.get('bairro') || '').trim();
+      const referencia = String(dados.get('referencia') || '').trim();
+      const pagamento = String(dados.get('pagamento') || '');
+      const troco = String(dados.get('troco') || '').trim();
+      const observacoes = String(dados.get('observacoes') || '').trim();
+
+      let mensagem = '*NOVO PEDIDO — LANCHES BEM*\n';
+      mensagem += '━━━━━━━━━━━━━━━━━━\n';
+      mensagem += `*Cliente:* ${nome}\n`;
+      mensagem += `*Contato:* ${contato}\n`;
+      mensagem += `*Recebimento:* ${tipo === 'entrega' ? 'Entrega' : 'Retirada no estabelecimento'}\n`;
+      if (tipo === 'entrega') {
+        mensagem += `*Endereço:* ${endereco}, Nº ${numero}\n`;
+        mensagem += `*Bairro:* ${bairro}\n`;
+        if (referencia) mensagem += `*Referência:* ${referencia}\n`;
+      }
+      mensagem += '\n*ITENS DO PEDIDO*\n';
+      mensagem += '━━━━━━━━━━━━━━━━━━\n';
+      carrinho.forEach(item => {
+        mensagem += `${item.qtd}x ${item.nome} — ${moeda(item.preco * item.qtd)}\n`;
+      });
+      mensagem += '━━━━━━━━━━━━━━━━━━\n';
+      mensagem += `*Subtotal dos produtos:* ${moeda(subtotal)}\n`;
+      if (tipo === 'entrega') mensagem += '*Taxa de entrega:* A CONFIRMAR COM A LOJA\n';
+      mensagem += `*Total dos produtos:* ${moeda(subtotal)}\n`;
+      mensagem += `*Pagamento:* ${pagamento}\n`;
+      if (pagamento === 'Dinheiro' && troco) mensagem += `*Troco para:* ${troco}\n`;
+      if (observacoes) mensagem += `*Observações:* ${observacoes}\n`;
+      mensagem += '\n_Aguardando confirmação do estabelecimento._';
+
+      const url = `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(mensagem)}`;
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+
+    searchInput.addEventListener('input', renderizarProdutos);
+    document.addEventListener('keydown', evento => {
+      if (evento.key === 'Escape') toggleCart(false);
+    });
+
+    // Inicialização da página
+    criarCategorias();
+    renderizarProdutos();
+    atualizarCarrinho();
+    atualizarCamposEntrega();
+    atualizarCampoTroco();
+    atualizarStatusLoja();
+    setInterval(atualizarStatusLoja, 60000);
+  </script>
 </body>
 </html>
