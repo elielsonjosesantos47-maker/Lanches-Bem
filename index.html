@@ -697,7 +697,8 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
     // CONFIGURAÇÕES ORIGINAIS DA LOJA
     const CONFIG = {
       valorMinimoEntrega: 10.00,
@@ -708,8 +709,17 @@
       instagram: 'https://instagram.com/lanches_bem_mtz'
     };
 
+  // CONEXÃO COM SUPABASE
+  const SUPABASE_URL = 'https://tegldlnixhtfacutwupf.supabase.co';
+  const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_mqt1p-fRc84gpdVzsxxt8w_4B-XGf-l';
+
+  const supabaseClient = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_PUBLISHABLE_KEY
+  );
+
     // Catálogo original: 38 produtos, categorias, descrições e preços preservados.
-    const produtos = [
+    let produtos = [
       { id: 1, categoria: 'Burgers', nome: 'Topadão Duplo', preco: 52.90, desc: '4 hambúrguer, 4 salsichas, 4 ovos, 4 presunto, 4 queijo, bacon, frango desfiado, calabresa, cheddar, tomate e alface' },
       { id: 2, categoria: 'Burgers', nome: 'Topadão', preco: 39.90, desc: '2 hambúrguer, 2 salsichas, 2 ovos, 2 presunto, 2 queijo, bacon, frango desfiado, calabresa, cheddar, tomate e alface' },
       { id: 3, categoria: 'Burgers', nome: 'X - Tudo', preco: 18.90, desc: 'Hambúrguer, salsicha, ovo, presunto, queijo, bacon, calabresa, cheddar, tomate e alface' },
@@ -749,6 +759,52 @@
       { id: 37, categoria: 'Combos', nome: 'Combo X-Tudo + Batata Pequena + Refri em Lata', preco: 32.90, desc: 'X-Tudo completo, batata frita pequena e refri em lata 350ml' },
       { id: 38, categoria: 'Combos', nome: 'Combo 2 X-Frango + Batata Grande', preco: 52.90, desc: '2 sanduíches X-Frango e uma porção de batata frita grande' }
     ];
+
+async function carregarProdutosSupabase() {
+  try {
+    const { data, error } = await supabaseClient
+      .from('products')
+      .select('id, name, category, description, price, available')
+      .eq('available', true);
+
+    if (error) throw error;
+
+    if (!data || data.length !== 38) {
+      throw new Error('Quantidade de produtos diferente do esperado.');
+    }
+
+    const normalizar = texto =>
+      String(texto).trim().toLocaleLowerCase('pt-BR');
+
+    produtos = data.map(item => {
+      const original = produtos.find(p =>
+        normalizar(p.nome) === normalizar(item.name)
+      );
+
+      if (!original) {
+        throw new Error(`Produto não encontrado no catálogo: ${item.name}`);
+      }
+
+      return {
+        ...original,
+        dbId: item.id,
+        nome: item.name,
+        categoria: item.category,
+        desc: item.description || original.desc,
+        preco: Number(item.price)
+      };
+    });
+
+    criarCategorias();
+    renderizarProdutos();
+    atualizarCarrinho();
+
+    console.log('Cardápio carregado do Supabase:', produtos.length);
+  } catch (error) {
+    console.error('Erro ao carregar cardápio:', error);
+    mostrarToast('Não foi possível atualizar o cardápio.');
+  }
+}
 
     const ordemCategorias = ['Burgers', 'Burgers Caseiros', 'Passaportes', 'Porções', 'Pasteis', 'Bebidas', 'Combos'];
     const nomesCategorias = { 'Burgers': 'Burgers', 'Burgers Caseiros': 'Burgers caseiros', 'Passaportes': 'Passaportes', 'Porções': 'Porções', 'Pasteis': 'Pastéis', 'Bebidas': 'Bebidas', 'Combos': 'Combos' };
@@ -1032,9 +1088,7 @@
     });
 
     // Inicialização da página
-    criarCategorias();
-    renderizarProdutos();
-    atualizarCarrinho();
+    carregarProdutosSupabase();
     atualizarCamposEntrega();
     atualizarCampoTroco();
     atualizarStatusLoja();
