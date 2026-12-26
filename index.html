@@ -1022,7 +1022,7 @@ async function carregarProdutosSupabase() {
       toastTimer = setTimeout(() => toast.classList.remove('visible'), 2300);
     }
 
-    function finalizarPedido(evento) {
+    async function finalizarPedido(evento) {
       evento.preventDefault();
       if (!carrinho.length) {
         mostrarToast('Adicione pelo menos um produto ao carrinho.');
@@ -1078,9 +1078,60 @@ async function carregarProdutosSupabase() {
       if (observacoes) mensagem += `*Observações:* ${observacoes}\n`;
       mensagem += '\n_Aguardando confirmação do estabelecimento._';
 
-      const url = `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(mensagem)}`;
-      window.open(url, '_blank', 'noopener,noreferrer');
+      // REGISTRAR PEDIDO NO SUPABASE
+const janelaWhatsApp = window.open('about:blank', '_blank');
+
+try {
+    const enderecoCompleto = tipo === 'entrega'
+        ? `${endereco}, Nº ${numero}, Bairro: ${bairro}${referencia ? ', Referência: ' + referencia : ''}`
+        : null;
+
+    const observacoesPedido = [
+        `Pagamento: ${pagamento}`,
+        pagamento === 'Dinheiro' && troco ? `Troco para: ${troco}` : '',
+        observacoes ? `Observações: ${observacoes}` : ''
+    ].filter(Boolean).join('\n');
+
+    const itensParaSalvar = carrinho.map(item => ({
+        product_id: item.dbId,
+        quantity: item.qtd
+    }));
+
+    if (itensParaSalvar.some(item => !item.product_id)) {
+        throw new Error('Não foi possível identificar um produto do carrinho.');
     }
+
+    const { data: pedidoId, error: pedidoError } =
+        await supabaseClient.rpc('create_order', {
+            p_customer_name: nome,
+            p_customer_phone: contato,
+            p_fulfillment_type: tipo,
+            p_delivery_address: enderecoCompleto,
+            p_notes: observacoesPedido,
+            p_items: itensParaSalvar
+        });
+
+    if (pedidoError) throw pedidoError;
+
+    console.log('Pedido registrado:', pedidoId);
+
+    mostrarToast('Pedido registrado com sucesso!');
+
+} catch (erro) {
+    console.error('Erro ao registrar pedido:', erro);
+
+    if (janelaWhatsApp) janelaWhatsApp.close();
+
+    mostrarToast('Erro ao registrar pedido. Tente novamente.');
+    return;
+}
+      const url = `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(mensagem)}`;
+      if (janelaWhatsApp) {
+    janelaWhatsApp.location.href = url;
+} else {
+    window.location.href = url;
+}
+    
 
     searchInput.addEventListener('input', renderizarProdutos);
     document.addEventListener('keydown', evento => {
