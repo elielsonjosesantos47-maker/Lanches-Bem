@@ -1105,7 +1105,7 @@ try {
         await supabaseClient.rpc('create_order', {
             p_customer_name: nome,
             p_customer_phone: contato,
-            p_fulfillment_type: tipo, === 'entrega' ? 'delivery' : 'pickup'.
+            p_fulfillment_type: tipo, === 'entrega' ? 'delivery' : 'pickup',
             p_delivery_address: enderecoCompleto,
             p_notes: observacoesPedido,
             p_items: itensParaSalvar
