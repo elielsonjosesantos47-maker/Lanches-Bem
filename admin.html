@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Painel de Vendas | LANCHES BEM</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+:root{--orange:#e87522;--ink:#20242a;--muted:#6b7280;--line:#e8e8e8;--bg:#f5f6f8}*{box-sizing:border-box}body{margin:0;background:var(--bg);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink)}header{background:#20242a;color:#fff;padding:18px 24px;display:flex;align-items:center;justify-content:space-between;gap:12px}header strong{font-size:19px}header span{color:#f4b27d;font-size:13px}.wrap{max-width:1200px;margin:28px auto;padding:0 18px}.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px;box-shadow:0 4px 18px #17202a0a}.login{max-width:420px;margin:8vh auto}.login h1{margin:0 0 6px;font-size:23px}.muted{color:var(--muted)}label{display:block;font-weight:650;font-size:13px;margin:14px 0 6px}input,button{font:inherit}input{width:100%;padding:12px;border:1px solid #d6d9de;border-radius:9px;background:#fff}button{border:0;border-radius:9px;padding:11px 15px;background:var(--orange);color:white;font-weight:700;cursor:pointer}button.secondary{background:#303740}button:disabled{opacity:.55;cursor:wait}.error{color:#b42318;margin-top:10px}.hidden{display:none!important}.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:18px}.toolbar label{margin:0}.toolbar input{width:auto;min-width:145px}.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:18px 0}.metric{background:#fff;border:1px solid var(--line);border-radius:12px;padding:17px}.metric small{color:var(--muted);display:block}.metric strong{font-size:25px;display:block;margin-top:5px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.panel h2{font-size:17px;margin:0 0 14px}table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:650}td.num,th.num{text-align:right}.tablewrap{overflow:auto;max-height:470px}.status{font-size:13px;color:var(--muted);margin:12px 0}.empty{padding:22px;text-align:center;color:var(--muted)}@media(max-width:800px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:1fr}}@media(max-width:430px){header{padding:14px}.cards{gap:8px}.metric{padding:12px}.metric strong{font-size:20px}.wrap{padding:0 10px}}
+</style></head>
+<body>
+<header><div><strong>LANCHES BEM</strong><br><span>PAINEL ADMINISTRATIVO DE VENDAS</span></div><button id="logout" class="secondary hidden">Sair</button></header>
+<main class="wrap">
+<section id="login" class="panel login"><h1>Acesso administrativo</h1><p class="muted">Entre com o e-mail autorizado para consultar as vendas.</p><form id="loginForm"><label for="email">E-mail</label><input id="email" type="email" autocomplete="username" required value="elielsonjose.santos47@gmail.com"><label for="password">Senha</label><input id="password" type="password" autocomplete="current-password" required><p id="loginError" class="error"></p><button id="loginBtn" type="submit">Entrar no painel</button></form></section>
+<section id="dashboard" class="hidden">
+<div class="toolbar"><div><label for="from">De</label><input id="from" type="date"></div><div><label for="to">Até</label><input id="to" type="date"></div><button id="apply">Aplicar período</button><button id="export" class="secondary">Exportar Excel</button></div>
+<p id="status" class="status">Carregando vendas...</p>
+<div class="cards"><div class="metric"><small>Faturamento de produtos</small><strong id="revenue">R$ 0,00</strong></div><div class="metric"><small>Pedidos válidos</small><strong id="orders">0</strong></div><div class="metric"><small>Unidades vendidas</small><strong id="units">0</strong></div><div class="metric"><small>Ticket médio</small><strong id="ticket">R$ 0,00</strong></div></div>
+<div class="grid"><section class="panel"><h2>Ranking de produtos</h2><div class="tablewrap"><table><thead><tr><th>#</th><th>Produto</th><th class="num">Qtd.</th><th class="num">Faturamento</th></tr></thead><tbody id="ranking"></tbody></table></div></section>
+<section class="panel"><h2>Vendas recentes</h2><div class="tablewrap"><table><thead><tr><th>Data</th><th>Pedido</th><th>Status</th><th class="num">Total</th></tr></thead><tbody id="recent"></tbody></table></div></section></div>
+</section></main>
+<script>
+const SUPABASE_URL='https://tegldlnixhtfacutwupf.supabase.co';
+const SUPABASE_KEY='sb_publishable_mqt1p-fRc84gpdVzsxxt8w_4B-XGf-l';
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id), brl=n=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(Number(n)||0);
+let allOrders=[],allItems=[],allProducts=[],filteredOrders=[],filteredItems=[];
+function isCancelled(s){return ['cancelled','canceled','cancelado','cancelada'].includes(String(s||'').trim().toLowerCase())}
+async function pages(table,select,orderCol){let out=[],from=0;while(true){const {data,error}=await db.from(table).select(select).order(orderCol,{ascending:false}).range(from,from+999);if(error)throw error;out=out.concat(data||[]);if(!data||data.length<1000)break;from+=1000}return out}
+async function loadData(){
+ $('status').textContent='Carregando pedidos e produtos...';
+ const [o,i,p]=await Promise.all([pages('orders','id,created_at,status,subtotal,total','created_at'),pages('order_items','id,order_id,product_id,product_name,quantity,unit_price,line_total','created_at'),db.from('products').select('id,name,category').order('name')]);
+ if(o.error)throw o.error;if(i.error)throw i.error;if(p.error)throw p.error;
+ allOrders=o;allItems=i;allProducts=p.data||[];applyFilters();
+}
+function applyFilters(){
+ const start=$('from').value?new Date($('from').value+'T00:00:00-03:00'):null;
+ const end=$('to').value?new Date($('to').value+'T23:59:59.999-03:00'):null;
+ filteredOrders=allOrders.filter(x=>!isCancelled(x.status)&&(!start||new Date(x.created_at)>=start)&&(!end||new Date(x.created_at)<=end));
+ const ids=new Set(filteredOrders.map(x=>x.id));filteredItems=allItems.filter(x=>ids.has(x.order_id));
+ render();
+}
+function render(){
+ const revenue=filteredOrders.reduce((s,x)=>s+Number(x.subtotal??x.total??0),0),units=filteredItems.reduce((s,x)=>s+Number(x.quantity||0),0);
+ $('revenue').textContent=brl(revenue);$('orders').textContent=filteredOrders.length;$('units').textContent=units;$('ticket').textContent=brl(filteredOrders.length?revenue/filteredOrders.length:0);
+ const map=new Map(allProducts.map(p=>[p.id,{name:p.name,qty:0,value:0}]));
+ filteredItems.forEach(it=>{let key=it.product_id;if(!map.has(key)){key='legacy:'+it.product_name;if(!map.has(key))map.set(key,{name:it.product_name||'Produto sem nome',qty:0,value:0})}const x=map.get(key);x.qty+=Number(it.quantity||0);x.value+=Number(it.line_total??(Number(it.quantity||0)*Number(it.unit_price||0)))});
+ const ranked=[...map.values()].sort((a,b)=>b.qty-a.qty||b.value-a.value||a.name.localeCompare(b.name));
+ $('ranking').innerHTML=ranked.map((x,n)=>'<tr><td>'+(n+1)+'</td><td>'+esc(x.name)+'</td><td class="num">'+x.qty+'</td><td class="num">'+brl(x.value)+'</td></tr>').join('');
+ $('recent').innerHTML=[...filteredOrders].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)).slice(0,30).map(x=>'<tr><td>'+new Date(x.created_at).toLocaleString('pt-BR')+'</td><td>'+esc(x.id.slice(0,8))+'</td><td>'+esc(x.status||'—')+'</td><td class="num">'+brl(x.subtotal??x.total)+'</td></tr>').join('');
+ $('status').textContent=filteredProductsCount()+' produtos no catálogo • '+filteredItems.length+' linhas de itens • cancelados excluídos.';
+}
+function filteredProductsCount(){return allProducts.length}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+$('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('loginError').textContent='';$('loginBtn').disabled=true;try{const {error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;await showDashboard()}catch(err){$('loginError').textContent='Não foi possível entrar. Confira o e-mail e a senha.'}finally{$('loginBtn').disabled=false}});
+async function showDashboard(){const {data:{user}}=await db.auth.getUser();if(!user){$('login').classList.remove('hidden');$('dashboard').classList.add('hidden');$('logout').classList.add('hidden');return}if(user.email.toLowerCase()!=='elielsonjose.santos47@gmail.com'){await db.auth.signOut();$('loginError').textContent='Este usuário não tem autorização administrativa.';return}$('login').classList.add('hidden');$('dashboard').classList.remove('hidden');$('logout').classList.remove('hidden');try{await loadData()}catch(err){$('status').textContent='Erro ao carregar dados. Verifique as permissões do Supabase e tente novamente.';console.error(err)}}
+$('apply').addEventListener('click',applyFilters);
+$('logout').addEventListener('click',async()=>{await db.auth.signOut();location.reload()});
+$('export').addEventListener('click',()=>{if(!window.XLSX){alert('Biblioteca Excel indisponível.');return}const orders=filteredOrders.map(x=>({Pedido:x.id,Data:new Date(x.created_at).toLocaleString('pt-BR'),Status:x.status,Subtotal:Number(x.subtotal||0),Total:Number(x.total||0)}));const items=filteredItems.map(x=>({Pedido:x.order_id,Produto:x.product_name,Quantidade:Number(x.quantity),Preço_unitário:Number(x.unit_price),Total:Number(x.line_total||0)}));const ranking=[...allProducts.map(p=>({Produto:p.name,Quantidade:0,Faturamento:0}))];const idx=new Map(ranking.map(x=>[x.Produto,x]));filteredItems.forEach(x=>{const r=idx.get(x.product_name);if(r){r.Quantidade+=Number(x.quantity||0);r.Faturamento+=Number(x.line_total||0)}});const wb=XLSX.utils.book_new();for(const [name,data] of [['Resumo',orders],['Itens vendidos',items],['Ranking',ranking]])XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(data),name);XLSX.writeFile(wb,'lanches-bem-vendas.xlsx')});
+(async()=>{const {data:{session}}=await db.auth.getSession();if(session)await showDashboard()})();
+</script></body></html>
