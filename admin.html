@@ -13,7 +13,6 @@
 <main class="wrap">
 <section id="login" class="panel login"><h1>Acesso administrativo</h1><p class="muted">Entre com o e-mail autorizado para consultar as vendas.</p><form id="loginForm"><label for="email">E-mail</label><input id="email" type="email" autocomplete="username" required value="elielsonjose.santos47@gmail.com"><label for="password">Senha</label><input id="password" type="password" autocomplete="current-password" required><p id="loginError" class="error"></p><button id="loginBtn" type="submit">Entrar no painel</button></form><p style="margin:14px 0 0"><button id="forgotBtn" type="button" class="secondary">Esqueci minha senha</button></p><p id="resetMessage" class="status"></p><form id="newPasswordForm" class="hidden"><label for="newPassword">Nova senha</label><input id="newPassword" type="password" minlength="8" autocomplete="new-password" required><button type="submit" style="margin-top:12px">Salvar nova senha</button></form></section>
 <section id="dashboard" class="hidden">
-<section class="panel" style="margin-bottom:16px"><h2>Definir senha de acesso</h2><p>Você entrou pelo link de recuperação. Cadastre agora uma senha para os próximos acessos.</p><form id="dashboardPasswordForm"><label for="dashboardNewPassword">Nova senha (mínimo 8 caracteres)</label><input id="dashboardNewPassword" type="password" minlength="8" autocomplete="new-password" required><button type="submit" style="margin-top:10px">Salvar minha senha</button><p id="dashboardPasswordMessage" class="status"></p></form></section>
 <div class="toolbar"><div><label for="from">De</label><input id="from" type="date"></div><div><label for="to">Até</label><input id="to" type="date"></div><button id="apply">Aplicar período</button><button id="export" class="secondary">Exportar Excel</button></div>
 <p id="status" class="status">Carregando vendas...</p>
 <div class="cards"><div class="metric"><small>Faturamento de produtos</small><strong id="revenue">R$ 0,00</strong></div><div class="metric"><small>Pedidos válidos</small><strong id="orders">0</strong></div><div class="metric"><small>Unidades vendidas</small><strong id="units">0</strong></div><div class="metric"><small>Ticket médio</small><strong id="ticket">R$ 0,00</strong></div></div>
@@ -57,18 +56,20 @@ $('forgotBtn').addEventListener('click',async()=>{const btn=$('forgotBtn');const
 function showRecoveryForm(){ $('login').classList.remove('hidden'); $('dashboard').classList.add('hidden'); $('newPasswordForm').classList.remove('hidden'); $('loginForm').classList.add('hidden'); $('forgotBtn').classList.add('hidden'); $('resetMessage').style.color='#18794e'; $('resetMessage').textContent='Link de recuperação reconhecido. Defina sua nova senha abaixo.'; }
 db.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY'){showRecoveryForm();}});
 (async()=>{
-  // Fallback for recovery links that arrive with the implicit-flow hash.
-  const hash = new URLSearchParams(location.hash.replace(/^#/,''));
+  // Supabase pode devolver a recuperação por hash (implicit) ou por ?code= (PKCE).
+  const hash = new URLSearchParams(location.hash.replace(/^#/,'')); 
+  const params = new URLSearchParams(location.search);
   const recoveryHash = hash.get('type')==='recovery' && (hash.has('access_token') || hash.has('error_code'));
-  if(recoveryHash) {
-    showRecoveryForm();
-    if(hash.has('error_code')) {
-      $('resetMessage').style.color='#b42318';
-      $('resetMessage').textContent='O link de recuperação expirou ou não é válido. Solicite um novo link.';
-    }
+  const recoveryQuery = params.has('code') || params.get('type')==='recovery';
+  const recoveryAttempt = recoveryHash || recoveryQuery;
+  if(recoveryAttempt) showRecoveryForm();
+  if(hash.has('error_code') || params.has('error_code')) {
+    $('resetMessage').style.color='#b42318';
+    $('resetMessage').textContent='O link de recuperação expirou ou não é válido. Solicite um novo link.';
   }
+  try { await db.auth.initialize(); } catch (e) { console.error('Auth initialization',e); }
   const {data:{session}}=await db.auth.getSession();
-  if(session && recoveryHash) showRecoveryForm();
+  if(recoveryAttempt) showRecoveryForm();
   else if(session) await showDashboard();
 })();
 $('newPasswordForm').addEventListener('submit',async e=>{e.preventDefault();const password=$('newPassword').value;const {error}=await db.auth.updateUser({password});if(error){$('resetMessage').textContent='Não foi possível atualizar a senha. Tente novamente.';return}$('resetMessage').textContent='Senha atualizada. Agora entre com sua nova senha.';$('newPasswordForm').classList.add('hidden');$('loginForm').classList.remove('hidden');$('forgotBtn').classList.remove('hidden');$('password').value='';});
