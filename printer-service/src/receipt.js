@@ -61,7 +61,9 @@ function estimatedPageHeight(job) {
   const itemLines = (job.items ?? []).reduce((sum, item) => sum + estimateLines(item.product_name, 31) + 1, 0);
   // Reserva espaço extra para os itens empilhados, totais e rodapé
   // evitando que o PDF térmico seja dividido em páginas.
-  return Math.max(430, 360 + addressLines * 14 + notesLines * 14 + itemLines * 34);
+  // Cupom contínuo: usa uma altura ampla para evitar quebra de página
+  // em pedidos comuns; o papel térmico avança até o final do conteúdo.
+  return Math.max(900, 760 + addressLines * 20 + notesLines * 20 + itemLines * 48);
 }
 
 function addRule(doc) {
