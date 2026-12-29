@@ -59,7 +59,9 @@ function estimatedPageHeight(job) {
   const addressLines = estimateLines(job.delivery_address, 31);
   const notesLines = estimateLines(job.notes, 31);
   const itemLines = (job.items ?? []).reduce((sum, item) => sum + estimateLines(item.product_name, 31) + 1, 0);
-  return Math.max(330, 270 + addressLines * 12 + notesLines * 12 + itemLines * 24);
+  // Reserva espaço extra para os itens empilhados, totais e rodapé
+  // evitando que o PDF térmico seja dividido em páginas.
+  return Math.max(430, 360 + addressLines * 14 + notesLines * 14 + itemLines * 34);
 }
 
 function addRule(doc) {
