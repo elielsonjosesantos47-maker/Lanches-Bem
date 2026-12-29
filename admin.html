@@ -94,7 +94,8 @@ function renderCharts(){
  if(deliveryNeighborhoodChart)deliveryNeighborhoodChart.destroy();
  deliveryNeighborhoodChart=new Chart($('deliveryNeighborhoodChart'),{type:'bar',data:{labels:neighborhoods.map(x=>x.label),datasets:[{label:'Entregas',data:neighborhoods.map(x=>x.count),backgroundColor:'#303740',borderRadius:5}]},options:{...common,indexAxis:'y',scales:{x:{beginAtZero:true,ticks:{precision:0}}}}});
 }
-\nfunction renderOrders(){
+
+function renderOrders(){
  const term=$('orderSearch').value.trim().toLocaleLowerCase('pt-BR');
  const status=$('orderStatusFilter').value;
  const type=$('orderTypeFilter').value;
