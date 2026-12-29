@@ -1,4 +1,4 @@
-import { getOrderNumber, rpc } from './supabase-rest.js';
+import { rpc } from './supabase-rest.js';
 import { getPrinters, print } from 'pdf-to-printer';
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -72,7 +72,7 @@ async function finishJob(jobId, success, errorMessage = null) {
 async function processOneJob() {
   const job = await rpc('claim_print_job');
   if (!job) return false;
-  if (!job.job_id || !job.order_id || !Array.isArray(job.items)) {
+  if (!job.job_id || !job.order_id || !Number.isInteger(Number(job.daily_order_number)) || !Array.isArray(job.items)) {
     throw new Error('A função claim_print_job retornou dados incompletos; conferir o job no painel antes de qualquer reprocessamento.');
   }
 
@@ -82,9 +82,7 @@ async function processOneJob() {
   let failureMessage = null;
 
   try {
-    const orderNumber = await getOrderNumber(job.order_id);
-    const completeJob = { ...job, order_number: orderNumber };
-    pdfPath = await createReceiptPdf(completeJob, {
+    pdfPath = await createReceiptPdf(job, {
       directory: runtimeDirectory,
       storeName,
       timeZone
