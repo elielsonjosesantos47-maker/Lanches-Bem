@@ -1101,7 +1101,7 @@ try {
         throw new Error('Não foi possível identificar um produto do carrinho.');
     }
 
-    const { data: pedidoId, error: pedidoError } =
+    const { data: pedidoCriado, error: pedidoError } =
         await supabaseClient.rpc('create_order', {
             p_customer_name: nome,
             p_customer_phone: contato,
@@ -1112,8 +1112,13 @@ try {
         });
 
     if (pedidoError) throw pedidoError;
+    if (!pedidoCriado || !pedidoCriado.order_id || pedidoCriado.order_number == null) {
+        throw new Error('O pedido foi registrado, mas não foi possível obter seu número.');
+    }
 
-    console.log('Pedido registrado:', pedidoId);
+    const numeroPedido = String(pedidoCriado.order_number).padStart(6, '0');
+    mensagem = `*NÚMERO DO PEDIDO: ${numeroPedido}*\\n\\n` + mensagem;
+    console.log('Pedido registrado:', numeroPedido, pedidoCriado.order_id);
 
     mostrarToast('Pedido registrado com sucesso!');
 
