@@ -559,7 +559,7 @@
       </svg>
     </div>
     <div class="info-text">
-      <strong>19h às 23h</strong>
+      <strong id="horario-resumo">Verificando horários...</strong>
       <span>Horário de funcionamento</span>
     </div>
   </div>
@@ -848,7 +848,7 @@ async function carregarProdutosSupabase() {
     }
 
     function minutosDoHorario(horario) {
-      if (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(String(horario || ''))) return null;
+      if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(String(horario || ''))) return null;
       const [hora, minuto] = horario.split(':').map(Number);
       return hora * 60 + minuto;
     }
@@ -888,6 +888,14 @@ async function carregarProdutosSupabase() {
       return false;
     }
 
+    function resumoHorarioHoje() {
+      if (!configuracaoFuncionamento) return 'Horários indisponíveis';
+      if (configuracaoFuncionamento.manual_mode === 'closed') return 'Pedidos suspensos';
+      const hoje = (configuracaoFuncionamento.weekly_schedule || {})[String(diaSemanaMaceio())] || {};
+      if (!hoje.enabled) return 'Hoje: sem atendimento';
+      return 'Hoje: ' + formatarHorarioLoja(hoje.open) + ' às ' + formatarHorarioLoja(hoje.close);
+    }
+
     function mensagemFechamentoHoje() {
       if (!configuracaoFuncionamento) return 'Não foi possível verificar o funcionamento. Os pedidos online estão temporariamente indisponíveis.';
       if (configuracaoFuncionamento.manual_mode === 'closed') {
@@ -902,6 +910,8 @@ async function carregarProdutosSupabase() {
     function atualizarStatusLoja() {
       const status = document.getElementById('status-loja');
       const aberta = lojaAberta();
+      const resumoHorario = document.getElementById('horario-resumo');
+      if (resumoHorario) resumoHorario.textContent = resumoHorarioHoje();
       if (!configuracaoFuncionamento) {
         status.textContent = '⚠️ Não foi possível verificar o horário. Pedidos online temporariamente indisponíveis.';
         status.classList.remove('is-open');
