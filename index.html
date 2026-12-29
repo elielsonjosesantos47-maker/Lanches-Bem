@@ -1117,7 +1117,7 @@ try {
     }
 
     const numeroPedido = String(pedidoCriado.order_number).padStart(6, '0');
-    mensagem = `*NÚMERO DO PEDIDO: ${numeroPedido}*\\n\\n` + mensagem;
+    mensagem = `*NÚMERO DO PEDIDO: ${numeroPedido}*\n\n` + mensagem;
     console.log('Pedido registrado:', numeroPedido, pedidoCriado.order_id);
 
     mostrarToast('Pedido registrado com sucesso!');
