@@ -88,6 +88,12 @@ const SUPABASE_KEY='sb_publishable_mqt1p-fRc84gpdVzsxxt8w_4B-XGf-l';
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id), brl=n=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(Number(n)||0);
 let allOrders=[],allItems=[],allProducts=[],allPrintJobs=[],filteredOrders=[],filteredItems=[],selectedOrderDetailsId=null;let dailySalesChart=null,monthlySalesChart=null,hourlyOrdersChart=null,deliveryNeighborhoodChart=null;
+const ORDER_SELECT='id,order_number,daily_order_number,business_date,created_at,status,subtotal,total,customer_name,customer_phone,fulfillment_type,delivery_address,notes,delivery_fee,payment_status,payment_method,paid_at,refunded_amount';
+const ITEM_SELECT='id,order_id,product_id,product_name,quantity,unit_price,line_total';
+const ACTIVE_ORDER_STATUSES=['received','preparing','ready'];
+const RECENT_SYNC_WINDOW_MS=7*24*60*60*1000;
+const FULL_SYNC_INTERVAL_MS=5*60*1000;
+let lastFullDataSyncAt=0;
 const STORE_DAYS=[{id:0,name:'Domingo'},{id:1,name:'Segunda-feira'},{id:2,name:'Terça-feira'},{id:3,name:'Quarta-feira'},{id:4,name:'Quinta-feira'},{id:5,name:'Sexta-feira'},{id:6,name:'Sábado'}];
 let currentStoreSettings=null;
 function renderStoreSchedule(schedule){
@@ -134,11 +140,70 @@ async function loadStoreSettings(){
 function formatOrderNumber(order){const n=order?.daily_order_number;return String(n??order?.order_number??'').padStart(3,'0')}
 function isCancelled(s){return ['cancelled','canceled','cancelado','cancelada'].includes(String(s||'').trim().toLowerCase())}
 async function pages(table,select,orderCol){let out=[],from=0;while(true){const {data,error}=await db.from(table).select(select).order(orderCol,{ascending:false}).range(from,from+999);if(error)throw error;out=out.concat(data||[]);if(!data||data.length<1000)break;from+=1000}return out}
+async function pagesSince(table,select,orderCol,since){
+ let out=[],from=0;
+ while(true){
+  const {data,error}=await db.from(table).select(select).gte('created_at',since).order(orderCol,{ascending:false}).range(from,from+999);
+  if(error)throw error;
+  out=out.concat(data||[]);
+  if(!data||data.length<1000)break;
+  from+=1000;
+ }
+ return out;
+}
+async function rowsByIds(table,select,idColumn,ids,orderCol){
+ const out=[];
+ for(let start=0;start<ids.length;start+=100){
+  const batch=ids.slice(start,start+100);
+  let from=0;
+  while(true){
+   const {data,error}=await db.from(table).select(select).in(idColumn,batch).order(orderCol,{ascending:false}).range(from,from+999);
+   if(error)throw error;
+   out.push(...(data||[]));
+   if(!data||data.length<1000)break;
+   from+=1000;
+  }
+ }
+ return out;
+}
+function mergeRowsById(current,incoming){
+ if(!incoming.length)return current;
+ const known=new Map(current.map(row=>[row.id,row]));
+ const added=[];
+ for(const row of incoming){
+  const existing=known.get(row.id);
+  if(existing)Object.assign(existing,row);
+  else{known.set(row.id,row);added.push(row);}
+ }
+ return added.length?added.concat(current):current;
+}
 async function loadData(){
  $('status').textContent='Carregando pedidos e produtos...';
- const [o,i,p,j]=await Promise.all([pages('orders','id,order_number,daily_order_number,business_date,created_at,status,subtotal,total,customer_name,customer_phone,fulfillment_type,delivery_address,notes,delivery_fee,payment_status,payment_method,paid_at,refunded_amount','created_at'),pages('order_items','id,order_id,product_id,product_name,quantity,unit_price,line_total','created_at'),db.from('products').select('id,name,category').order('name'),db.rpc('admin_list_print_jobs')]);
+ const [o,i,p,j]=await Promise.all([pages('orders',ORDER_SELECT,'created_at'),pages('order_items',ITEM_SELECT,'created_at'),db.from('products').select('id,name,category').order('name'),db.rpc('admin_list_print_jobs')]);
  if(o.error)throw o.error;if(i.error)throw i.error;if(p.error)throw p.error;if(j.error)throw j.error;
- allOrders=o;allItems=i;allProducts=p.data||[];allPrintJobs=j.data||[];applyFilters();
+ allOrders=o;allItems=i;allProducts=p.data||[];allPrintJobs=j.data||[];
+ lastFullDataSyncAt=Date.now();
+ applyFilters();
+}
+async function syncRecentData(){
+ const cutoffDate=new Date(Date.now()-RECENT_SYNC_WINDOW_MS);
+ const cutoff=cutoffDate.toISOString();
+ const activeOlderIds=allOrders
+  .filter(order=>ACTIVE_ORDER_STATUSES.includes(String(order.status||'').toLowerCase())&&new Date(order.created_at)<cutoffDate)
+  .map(order=>order.id);
+ const [recentOrders,olderActiveOrders]=await Promise.all([
+  pagesSince('orders',ORDER_SELECT,'created_at',cutoff),
+  activeOlderIds.length?rowsByIds('orders',ORDER_SELECT,'id',activeOlderIds,'created_at'):Promise.resolve([])
+ ]);
+ const incomingOrders=[...new Map([...recentOrders,...olderActiveOrders].map(order=>[order.id,order])).values()];
+ const knownOrderIds=new Set(allOrders.map(order=>order.id));
+ const newOrderIds=incomingOrders.filter(order=>!knownOrderIds.has(order.id)).map(order=>order.id);
+ allOrders=mergeRowsById(allOrders,incomingOrders);
+ if(newOrderIds.length){
+  const newItems=await rowsByIds('order_items',ITEM_SELECT,'order_id',newOrderIds,'created_at');
+  allItems=mergeRowsById(allItems,newItems);
+ }
+ applyFilters();
 }
 function applyFilters(){
  const start=$('from').value?new Date($('from').value+'T00:00:00-03:00'):null;
@@ -389,19 +454,36 @@ $('export').addEventListener('click',()=>{
 $('refreshPrintJobs').addEventListener('click',()=>refreshPrintJobs(false));
 let dashboardRefreshInProgress=false;
 async function refreshDashboardData(){
- if(dashboardRefreshInProgress||$('dashboard').classList.contains('hidden')||$('mainDashboardView').classList.contains('hidden'))return;
+ if(document.visibilityState==='hidden'||dashboardRefreshInProgress||$('dashboard').classList.contains('hidden')||$('mainDashboardView').classList.contains('hidden'))return;
  dashboardRefreshInProgress=true;
  try{
-  await loadData();
+  const fullSyncDue=!lastFullDataSyncAt||Date.now()-lastFullDataSyncAt>=FULL_SYNC_INTERVAL_MS;
+  if(fullSyncDue){
+   await loadData();
+   $('autoRefreshNote').textContent='Dados completos conferidos às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',second:'2-digit'})+'.';
+  }else{
+   try{
+    await syncRecentData();
+    $('autoRefreshNote').textContent='Pedidos recentes atualizados às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',second:'2-digit'})+'. Próxima conferência completa em até 5 minutos.';
+   }catch(incrementalError){
+    console.error('Falha na atualização incremental; iniciando conferência completa:',incrementalError);
+    await loadData();
+    $('autoRefreshNote').textContent='Conferência completa de segurança concluída às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',second:'2-digit'})+'.';
+   }
+  }
   if(selectedOrderDetailsId)showOrderDetails(selectedOrderDetailsId);
-  $('autoRefreshNote').textContent='Pedidos e indicadores atualizados automaticamente às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',second:'2-digit'})+'.';
  }catch(err){
   console.error('Falha na atualização automática do painel:',err);
   $('autoRefreshNote').textContent='Não foi possível atualizar automaticamente. O painel tentará novamente em 30 segundos.';
  }finally{dashboardRefreshInProgress=false}
 }
 setInterval(refreshDashboardData,30000);
-setInterval(()=>{if(!$('dashboard').classList.contains('hidden')&&!$('mainDashboardView').classList.contains('hidden'))refreshPrintJobs(true)},15000);
+setInterval(()=>{if(document.visibilityState!=='hidden'&&!$('dashboard').classList.contains('hidden')&&!$('mainDashboardView').classList.contains('hidden'))refreshPrintJobs(true)},15000);
+document.addEventListener('visibilitychange',()=>{
+ if(document.visibilityState!=='visible')return;
+ refreshDashboardData();
+ if(!$('dashboard').classList.contains('hidden')&&!$('mainDashboardView').classList.contains('hidden'))refreshPrintJobs(true);
+});
 
 let allExpenses=[];
 function expenseRange(){const from=$('expenseFrom').value,to=$('expenseTo').value,cat=$('expenseCategoryFilter').value;return allExpenses.filter(x=>(!from||x.expense_date>=from)&&(!to||x.expense_date<=to)&&(!cat||x.category===cat))}
