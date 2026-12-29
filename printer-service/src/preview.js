@@ -8,6 +8,8 @@ const sampleJob = {
   job_id: 'preview-job',
   order_id: 'preview-order',
   order_number: 123456,
+  daily_order_number: 1,
+  business_date: '2026-12-29',
   customer_name: 'Cliente de demonstração',
   customer_phone: '(82) 99999-0000',
   fulfillment_type: 'delivery',
