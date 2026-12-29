@@ -374,9 +374,14 @@ db.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY'){show
     $('resetMessage').textContent='O link de recuperação expirou ou não é válido. Solicite um novo link.';
   }
   try { await db.auth.initialize(); } catch (e) { console.error('Auth initialization',e); }
-  const {data:{session}}=await db.auth.getSession();
+  // Sempre exigir nova autenticação por senha ao abrir o painel.
+  // A sessão existente do Supabase não libera o dashboard automaticamente.
   if(recoveryAttempt) showRecoveryForm();
-  else if(session) await showDashboard();
+  else {
+    $('login').classList.remove('hidden');
+    $('dashboard').classList.add('hidden');
+    $('logout').classList.add('hidden');
+  }
 })();
 $('newPasswordForm').addEventListener('submit',async e=>{e.preventDefault();const password=$('newPassword').value;const {error}=await db.auth.updateUser({password});if(error){$('resetMessage').textContent='Não foi possível atualizar a senha. Tente novamente.';return}$('resetMessage').textContent='Senha atualizada. Agora entre com sua nova senha.';$('newPasswordForm').classList.add('hidden');$('loginForm').classList.remove('hidden');$('forgotBtn').classList.remove('hidden');$('password').value='';});
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('loginError').textContent='';$('loginBtn').disabled=true;try{const {error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;await showDashboard()}catch(err){$('loginError').textContent='Não foi possível entrar. Confira o e-mail e a senha.'}finally{$('loginBtn').disabled=false}});
