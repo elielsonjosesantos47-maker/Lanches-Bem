@@ -105,7 +105,7 @@ function isStoreOpenNow(settings){
  const now=Number(values.hour)*60+Number(values.minute);
  const agenda=settings.weekly_schedule||{};
  const today=agenda[String(day)]||{};
- const minutes=value=>{if(!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(String(value||'')))return null;const p=value.split(':').map(Number);return p[0]*60+p[1]};
+ const minutes=value=>{if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(String(value||'')))return null;const p=value.split(':').map(Number);return p[0]*60+p[1]};
  if(today.enabled){const open=minutes(today.open),close=minutes(today.close);if(open!==null&&close!==null&&open!==close){if(open<close&&now>=open&&now<close)return true;if(open>close&&(now>=open||now<close))return true}}
  const yesterday=agenda[String((day+6)%7)]||{};
  if(yesterday.enabled){const open=minutes(yesterday.open),close=minutes(yesterday.close);if(open!==null&&close!==null&&open>close&&now<close)return true}
