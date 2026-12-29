@@ -559,7 +559,7 @@
       </svg>
     </div>
     <div class="info-text">
-      <strong>19h às 23h</strong>
+      <strong id="horario-resumo">Verificando horários...</strong>
       <span>Horário de funcionamento</span>
     </div>
   </div>
@@ -702,8 +702,6 @@
     // CONFIGURAÇÕES ORIGINAIS DA LOJA
     const CONFIG = {
       valorMinimoEntrega: 10.00,
-      horarioAbre: 19,
-      horarioFecha: 23,
       fusoHorario: 'America/Maceio',
       whatsapp: '5582991675574',
       instagram: 'https://instagram.com/lanches_bem_mtz'
@@ -717,6 +715,9 @@
     SUPABASE_URL,
     SUPABASE_PUBLISHABLE_KEY
   );
+
+  let configuracaoFuncionamento = null;
+
 
     // Catálogo original: 38 produtos, categorias, descrições e preços preservados.
     let produtos = [
@@ -828,7 +829,7 @@ async function carregarProdutosSupabase() {
 
     function horarioAtualMaceio() {
       const partes = new Intl.DateTimeFormat('pt-BR', {
-        timeZone: CONFIG.fusoHorario,
+        timeZone: configuracaoFuncionamento?.timezone || CONFIG.fusoHorario,
         hour: '2-digit',
         minute: '2-digit',
         hourCycle: 'h23'
@@ -838,22 +839,110 @@ async function carregarProdutosSupabase() {
       return hora * 60 + minuto;
     }
 
+    function diaSemanaMaceio() {
+      const dia = new Intl.DateTimeFormat('en-US', {
+        timeZone: configuracaoFuncionamento?.timezone || CONFIG.fusoHorario,
+        weekday: 'short'
+      }).format(new Date());
+      return ({ Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 })[dia];
+    }
+
+    function minutosDoHorario(horario) {
+      if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(String(horario || ''))) return null;
+      const [hora, minuto] = horario.split(':').map(Number);
+      return hora * 60 + minuto;
+    }
+
+    function formatarHorarioLoja(horario) {
+      const minutos = minutosDoHorario(horario);
+      if (minutos === null) return 'horário não definido';
+      const hora = String(Math.floor(minutos / 60)).padStart(2, '0');
+      const minuto = String(minutos % 60).padStart(2, '0');
+      return minuto === '00' ? hora + 'h' : hora + 'h' + minuto;
+    }
+
     function lojaAberta() {
+      if (!configuracaoFuncionamento) return false;
+      if (configuracaoFuncionamento.manual_mode === 'open') return true;
+      if (configuracaoFuncionamento.manual_mode === 'closed') return false;
+
+      const agenda = configuracaoFuncionamento.weekly_schedule || {};
+      const dia = diaSemanaMaceio();
       const agora = horarioAtualMaceio();
-      return agora >= CONFIG.horarioAbre * 60 && agora < CONFIG.horarioFecha * 60;
+      const hoje = agenda[String(dia)] || {};
+      if (hoje.enabled) {
+        const abre = minutosDoHorario(hoje.open);
+        const fecha = minutosDoHorario(hoje.close);
+        if (abre !== null && fecha !== null && abre !== fecha) {
+          if (abre < fecha && agora >= abre && agora < fecha) return true;
+          if (abre > fecha && (agora >= abre || agora < fecha)) return true;
+        }
+      }
+
+      const ontem = agenda[String((dia + 6) % 7)] || {};
+      if (ontem.enabled) {
+        const abreOntem = minutosDoHorario(ontem.open);
+        const fechaOntem = minutosDoHorario(ontem.close);
+        if (abreOntem !== null && fechaOntem !== null && abreOntem > fechaOntem && agora < fechaOntem) return true;
+      }
+      return false;
+    }
+
+    function resumoHorarioHoje() {
+      if (!configuracaoFuncionamento) return 'Horários indisponíveis';
+      if (configuracaoFuncionamento.manual_mode === 'closed') return 'Pedidos suspensos';
+      const hoje = (configuracaoFuncionamento.weekly_schedule || {})[String(diaSemanaMaceio())] || {};
+      if (!hoje.enabled) return 'Hoje: sem atendimento';
+      return 'Hoje: ' + formatarHorarioLoja(hoje.open) + ' às ' + formatarHorarioLoja(hoje.close);
+    }
+
+    function mensagemFechamentoHoje() {
+      if (!configuracaoFuncionamento) return 'Não foi possível verificar o funcionamento. Os pedidos online estão temporariamente indisponíveis.';
+      if (configuracaoFuncionamento.manual_mode === 'closed') {
+        return configuracaoFuncionamento.closed_message || 'A loja está temporariamente fechada.';
+      }
+      const agenda = configuracaoFuncionamento.weekly_schedule || {};
+      const hoje = agenda[String(diaSemanaMaceio())] || {};
+      if (!hoje.enabled) return 'Hoje não há atendimento programado.';
+      return 'Hoje, recebemos pedidos das ' + formatarHorarioLoja(hoje.open) + ' às ' + formatarHorarioLoja(hoje.close) + '.';
     }
 
     function atualizarStatusLoja() {
       const status = document.getElementById('status-loja');
       const aberta = lojaAberta();
-      if (aberta) {
-        status.textContent = '🟢 Estamos abertos! Recebendo pedidos até 23h.';
+      const resumoHorario = document.getElementById('horario-resumo');
+      if (resumoHorario) resumoHorario.textContent = resumoHorarioHoje();
+      if (!configuracaoFuncionamento) {
+        status.textContent = '⚠️ Não foi possível verificar o horário. Pedidos online temporariamente indisponíveis.';
+        status.classList.remove('is-open');
+      } else if (aberta) {
+        if (configuracaoFuncionamento.manual_mode === 'open') {
+          status.textContent = '🟢 Estamos abertos! Recebendo pedidos normalmente.';
+        } else {
+          const hoje = (configuracaoFuncionamento.weekly_schedule || {})[String(diaSemanaMaceio())] || {};
+          status.textContent = '🟢 Estamos abertos! Recebendo pedidos até ' + formatarHorarioLoja(hoje.close) + '.';
+        }
         status.classList.add('is-open');
       } else {
-        status.textContent = '🔴 Estamos fechados. Funcionamento diário das 19h às 23h.';
+        status.textContent = configuracaoFuncionamento.manual_mode === 'closed'
+          ? '🔴 Pedidos temporariamente suspensos. ' + (configuracaoFuncionamento.closed_message || '')
+          : '🔴 Estamos fechados. ' + mensagemFechamentoHoje();
         status.classList.remove('is-open');
       }
       atualizarAvisoCheckout();
+    }
+
+    async function carregarConfiguracaoFuncionamento() {
+      try {
+        const { data, error } = await supabaseClient.rpc('get_storefront_status');
+        if (error) throw error;
+        if (!data || !data.weekly_schedule) throw new Error('Configuração de funcionamento não encontrada.');
+        configuracaoFuncionamento = data;
+      } catch (error) {
+        console.error('Erro ao consultar funcionamento da loja:', error);
+        configuracaoFuncionamento = null;
+      }
+      atualizarStatusLoja();
     }
 
     function criarCategorias() {
@@ -961,13 +1050,14 @@ async function carregarProdutosSupabase() {
       const abaixoMinimo = tipo === 'entrega' && subtotal > 0 && subtotal < CONFIG.valorMinimoEntrega;
       const aberta = lojaAberta();
 
-      nota.classList.toggle('warning', abaixoMinimo);
-      if (!aberta) nota.textContent = 'A loja está fechada. Os pedidos podem ser enviados durante o horário das 19h às 23h.';
+      nota.classList.toggle('warning', abaixoMinimo || !configuracaoFuncionamento || !aberta);
+      if (!configuracaoFuncionamento) nota.textContent = 'Não foi possível verificar o funcionamento. Os pedidos estão temporariamente indisponíveis.';
+      else if (!aberta) nota.textContent = mensagemFechamentoHoje();
       else if (abaixoMinimo) nota.textContent = `Faltam ${moeda(CONFIG.valorMinimoEntrega - subtotal)} para atingir o pedido mínimo de entrega.`;
       else if (tipo === 'entrega') nota.textContent = `Pedido mínimo para entrega: ${moeda(CONFIG.valorMinimoEntrega)}.`;
       else nota.textContent = 'Retirada no estabelecimento: sem pedido mínimo definido.';
 
-      botao.disabled = !carrinho.length || !aberta || abaixoMinimo;
+      botao.disabled = !carrinho.length || !aberta || abaixoMinimo || !configuracaoFuncionamento;
     }
 
     function atualizarCarrinho() {
@@ -1029,8 +1119,8 @@ async function carregarProdutosSupabase() {
         return;
       }
       if (!lojaAberta()) {
-        alert('A loja está fechada. Funcionamos diariamente das 19h às 23h.');
-        atualizarStatusLoja();
+        alert(mensagemFechamentoHoje());
+        await carregarConfiguracaoFuncionamento();
         return;
       }
 
@@ -1101,7 +1191,7 @@ try {
         throw new Error('Não foi possível identificar um produto do carrinho.');
     }
 
-    const { data: pedidoId, error: pedidoError } =
+    const { data: pedidoCriado, error: pedidoError } =
         await supabaseClient.rpc('create_order', {
             p_customer_name: nome,
             p_customer_phone: contato,
@@ -1112,8 +1202,13 @@ try {
         });
 
     if (pedidoError) throw pedidoError;
+    if (!pedidoCriado || !pedidoCriado.order_id || pedidoCriado.order_number == null) {
+        throw new Error('O pedido foi registrado, mas não foi possível obter seu número.');
+    }
 
-    console.log('Pedido registrado:', pedidoId);
+    const numeroPedido = String(pedidoCriado.order_number).padStart(6, '0');
+    mensagem = `*NÚMERO DO PEDIDO: ${numeroPedido}*\n\n` + mensagem;
+    console.log('Pedido registrado:', numeroPedido, pedidoCriado.order_id);
 
     mostrarToast('Pedido registrado com sucesso!');
 
@@ -1142,8 +1237,8 @@ try {
     carregarProdutosSupabase();
     atualizarCamposEntrega();
     atualizarCampoTroco();
-    atualizarStatusLoja();
-    setInterval(atualizarStatusLoja, 60000);
+    carregarConfiguracaoFuncionamento();
+    setInterval(carregarConfiguracaoFuncionamento, 60000);
   </script>
 </body>
 </html>
