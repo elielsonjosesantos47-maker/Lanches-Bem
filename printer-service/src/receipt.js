@@ -17,12 +17,21 @@ function money(value) {
 
 function dateTime(value, timeZone) {
   const date = value ? new Date(value) : new Date();
-  if (Number.isNaN(date.getTime())) return 'Data não informada';
-  return new Intl.DateTimeFormat('pt-BR', {
+  if (Number.isNaN(date.getTime())) return { date: 'Data não informada', time: '--:--' };
+  const parts = new Intl.DateTimeFormat('pt-BR', {
     timeZone,
-    dateStyle: 'short',
-    timeStyle: 'short'
-  }).format(date);
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23'
+  }).formatToParts(date);
+  const part = type => parts.find(item => item.type === type)?.value || '';
+  return {
+    date: `${part('day')}/${part('month')}/${part('year')}`,
+    time: `${part('hour')}:${part('minute')}`
+  };
 }
 
 function estimateLines(value, maxChars = 30) {
@@ -102,12 +111,14 @@ export async function createReceiptPdf(job, options = {}) {
   doc.font('Helvetica').fontSize(8).text('COMPROVANTE DE PEDIDO', { width: CONTENT_WIDTH, align: 'center' });
   addRule(doc);
 
-  const orderLabel = Number.isFinite(Number(job.order_number))
-    ? `PEDIDO Nº ${String(job.order_number).padStart(6, '0')}`
+  const orderLabel = Number.isInteger(Number(job.daily_order_number)) && Number(job.daily_order_number) > 0
+    ? `PEDIDO Nº ${String(job.daily_order_number).padStart(3, '0')}`
     : 'PEDIDO';
   doc.font('Helvetica-Bold').fontSize(11).text(orderLabel, { width: CONTENT_WIDTH, align: 'center' });
   doc.moveDown(0.35);
-  doc.font('Helvetica').fontSize(8).text(dateTime(job.created_at, timeZone), { width: CONTENT_WIDTH, align: 'center' });
+  const formattedDateTime = dateTime(job.created_at, timeZone);
+  doc.font('Helvetica').fontSize(8).text(`DATA: ${formattedDateTime.date}`, { width: CONTENT_WIDTH, align: 'center' });
+  doc.text(`HORÁRIO: ${formattedDateTime.time}`, { width: CONTENT_WIDTH, align: 'center' });
   addRule(doc);
 
   writeLabelValue(doc, 'CLIENTE: ', job.customer_name);
