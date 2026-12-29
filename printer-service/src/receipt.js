@@ -6,7 +6,7 @@ import PDFDocument from 'pdfkit';
 
 const MM_TO_PT = 72 / 25.4;
 const PAPER_WIDTH_PT = 58 * MM_TO_PT;
-const MARGIN = 15; // Mantém o conteúdo dentro da área imprimível aproximada de 48 mm.
+const MARGIN = 21; // Margem conservadora para impressoras térmicas de 58 mm.
 const CONTENT_WIDTH = PAPER_WIDTH_PT - MARGIN * 2;
 
 function money(value) {
@@ -133,41 +133,39 @@ export async function createReceiptPdf(job, options = {}) {
   for (const item of job.items) {
     const quantity = Number(item.quantity ?? 0);
     const lineTotal = money(item.line_total);
-    doc.font('Helvetica-Bold').fontSize(8).text(String(item.product_name ?? 'Produto'), {
-      width: CONTENT_WIDTH
+    const productName = String(item.product_name ?? 'Produto');
+
+    // Cada item ocupa seu próprio bloco vertical para evitar cortes e mistura de colunas.
+    doc.font('Helvetica-Bold').fontSize(8).text(productName, MARGIN, doc.y, {
+      width: CONTENT_WIDTH,
+      lineBreak: true
     });
-    const detailY = doc.y;
-    const detailText = `${quantity} x ${money(item.unit_price)}`;
-    const detailWidth = CONTENT_WIDTH - 55;
-    doc.font('Helvetica').fontSize(8).text(detailText, MARGIN, detailY, {
-      width: detailWidth
-    });
-    doc.text(lineTotal, PAPER_WIDTH_PT - MARGIN - 55, detailY, {
-      width: 55,
-      align: 'right'
-    });
-    doc.y = detailY + Math.max(
-      doc.heightOfString(detailText, { width: detailWidth }),
-      doc.heightOfString(lineTotal, { width: 55 })
-    ) + 2;
+    doc.font('Helvetica').fontSize(8).text(
+      `${quantity} x ${money(item.unit_price)}`,
+      MARGIN,
+      doc.y + 1,
+      { width: CONTENT_WIDTH }
+    );
+    doc.font('Helvetica-Bold').fontSize(8).text(
+      `VALOR: ${lineTotal}`,
+      MARGIN,
+      doc.y + 1,
+      { width: CONTENT_WIDTH }
+    );
+    doc.moveDown(0.35);
   }
   addRule(doc);
 
   const totalLine = (label, value, bold = false) => {
     const fontSize = bold ? 10 : 8;
-    const amount = money(value);
-    const labelWidth = CONTENT_WIDTH - 65;
-    const y = doc.y;
-    doc.font(bold ? 'Helvetica-Bold' : 'Helvetica').fontSize(fontSize)
-      .text(label, MARGIN, y, { width: labelWidth });
-    doc.text(amount, PAPER_WIDTH_PT - MARGIN - 65, y, {
-      width: 65,
-      align: 'right'
+    const font = bold ? 'Helvetica-Bold' : 'Helvetica';
+    doc.font(font).fontSize(fontSize).text(label, MARGIN, doc.y, {
+      width: CONTENT_WIDTH
     });
-    doc.y = y + Math.max(
-      doc.heightOfString(label, { width: labelWidth, fontSize }),
-      doc.heightOfString(amount, { width: 65, fontSize })
-    );
+    doc.font(font).fontSize(fontSize).text(money(value), MARGIN, doc.y + 1, {
+      width: CONTENT_WIDTH
+    });
+    doc.moveDown(0.2);
   };
   totalLine('SUBTOTAL', job.subtotal);
   totalLine('TAXA DE ENTREGA', job.delivery_fee);
