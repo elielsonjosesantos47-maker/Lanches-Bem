@@ -128,7 +128,7 @@ export async function createReceiptPdf(job, options = {}) {
   if (job.notes) writeLabelValue(doc, 'OBSERVAÇÃO: ', job.notes);
   addRule(doc);
 
-  doc.font('Helvetica-Bold').fontSize(8).text('ITENS', { width: CONTENT_WIDTH });
+  doc.font('Helvetica-Bold').fontSize(8).text('ITENS', MARGIN, doc.y, { width: CONTENT_WIDTH });
   doc.moveDown(0.25);
   for (const item of job.items) {
     const quantity = Number(item.quantity ?? 0);
@@ -175,12 +175,12 @@ export async function createReceiptPdf(job, options = {}) {
   totalLine('TOTAL', job.total, true);
   addRule(doc);
 
-  doc.font('Helvetica-Bold').fontSize(8).text('Confira os itens antes de liberar o pedido.', {
+  doc.font('Helvetica-Bold').fontSize(8).text('Confira os itens antes de liberar o pedido.', MARGIN, doc.y, {
     width: CONTENT_WIDTH,
     align: 'center'
   });
   doc.moveDown(0.3);
-  doc.font('Helvetica').fontSize(7).text('Obrigado pela preferência!', {
+  doc.font('Helvetica').fontSize(7).text('Obrigado pela preferência!', MARGIN, doc.y, {
     width: CONTENT_WIDTH,
     align: 'center'
   });
