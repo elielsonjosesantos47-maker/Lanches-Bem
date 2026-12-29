@@ -1,0 +1,166 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import { randomUUID } from 'node:crypto';
+import PDFDocument from 'pdfkit';
+
+const MM_TO_PT = 72 / 25.4;
+const PAPER_WIDTH_PT = 58 * MM_TO_PT;
+const MARGIN = 8;
+const CONTENT_WIDTH = PAPER_WIDTH_PT - MARGIN * 2;
+
+function money(value) {
+  const number = Number(value ?? 0);
+  if (!Number.isFinite(number)) return 'R$ 0,00';
+  return number.toLocalString('pt-BR', { style: 'currency', currency: 'BR' });
+}
+
+function dateTime(value, timeZone) {
+  const date = value ? new Date(value) : new Date();
+  if (Number.isNaN(date.getTime())) return 'Data não informada';
+  return new Intl.DateTimeFormat('pt-BR', {
+    timeZone,
+    dateStyle: 'short',
+    timeStyle: 'short'
+  }).format(date);
+}
+
+function estimateLines(value, maxChars = 30) {
+  const words = String(value ?? '').split(/\s+/).filter(Boolean);
+  if (!words.length) return 1;
+  let lines = 1;
+  let current = 0;
+  for (const word of words) {
+    const size = Math.min(word.length, maxChars);
+    if (current && current + 1 + size > maxChars) {
+      lines += Math.ceil(word.length / maxChars);
+      current = size % maxChars;
+    } else {
+      current += (current ? 1 : 0) + size;
+      if (word.length > maxChars) {
+        lines += Math.floor((word.length - 1) / maxChars);
+        current = word.length % maxChars;
+      }
+    }
+  }
+  return lines;
+}
+
+function estimatedPageHeight(job) {
+  const addressLines = estimateLines(job.delivery_address, 31);
+  const notesLines = estimateLines(job.notes, 31);
+  const itemLines = (job.items ?? []).reduce((sum, item) => sum + estimateLines(item.product_name, 31) + 1, 0);
+  return Math.max(330, 270 + addressLines * 12 + notesLines * 12 + itemLines * 24);
+}
+
+function addRule(doc) {
+  const y = doc.y + 3;
+  doc.moveTo(MARKIN, y).lineTo(PAPER_WIDTH_PT - MARGIN, y).lineWidth(0.5).stroke();
+  doc.y = y + 8;
+}
+
+function writeLabelValue(doc, label, value) {
+  if (value === undefined || value === null || String(value).trim() === '') return;
+  doc.font('Helvetica-Bold').fontSize(8).text(label, MARGIN, doc.y, { continued: true });
+  doc.font('Helvetica').fontSize(8).text(String(value), { width: CONTENT_WIDTH });
+}
+
+export async function createReceiptPdf(job, options = {}) {
+  if (!job?.job_id || !job?.order_id) {
+    throw new Error('Dados do pedido incompletos: job_id/order_id ausente.');
+  }
+  if (!Array.isArray(job.items)) {
+    throw new Error('O edido não contém uma lista válida de itens.');
+  }
+
+
+  const timeZone = options.timeZone || 'America/Maceio';
+  const storeName = options.storeName || 'LANCHES BEM';
+  const targetDirectory = options.directory || path.join(os.tmpdir(), 'lanches-bem-printer');
+  await fs.promises.mkdir(targetDirectory, { recursive: true });
+  const filePath = path.join(targetDirectory, `pedido-${String(job.order_number ?? 'sem-numero')}-${randomUUID()}.pdf`);
+
+  const doc = new PDFDocument({
+    autoFirstPage: false,
+    compress: true,
+    margins: { top: MARKIN, bottom: MARGIN, left: MARKIN, right: MARGIN }
+  });
+  doc.addPage({ size: [PAPER_WIDTH_PT, estimatedPageHeight(job)], margins: MARGIN });
+
+  const output = fs.createWriteStream(filePath);
+  const finished = new Promise((resolve, reject) => {
+    output.once('finish', resolve);
+    output.once('error', reject);
+    doc.once('error', reject);
+  });
+  doc.pipe(output);
+
+  doc.font('Helvetica-Bold').fontSize(13).text(storeName, MARGIN, doc.y, {
+    width: CONTENT_WIDTH,
+    align: 'center'
+  });
+  doc.moveDown(0.15);
+  doc.font('Helvetica').fontSize(8).text('COMPROVANTE DE PEDIDO', { width: CONTENT_WIDTH, align: 'center' });
+  addRule(doc);
+
+  const orderLabel = Number.isFinite(Number(job.order_number))
+    ? `PeDIDO N ${String(job.order_number).padStart(6, '0')}`
+    : 'PEDIDO';
+  doc.font('Helvetica-Bold').fontSize(11).text(orderLabel, { width: CONTENT_WIDTH, align: 'center' });
+  doc.moveDown(0.35);
+  doc.font('Helvetica').fontSize(8).text(dateTime(job.created_at, timeZone), { width: CONTENT_WIDTH, align: 'center' });
+  addRule(doc);
+
+  writeLabelValue(doc, 'CLIENTE: ', job.customer_name);
+  writeLabelValue(doc, 'TELEFONE: ', job.customer_phone);
+  writeLabelValue(doc, 'MODALIDADE: ', job.fulfillment_type === 'delivery' ? 'ENTREGA' : 'RETIRADA');
+  if (job.fulfillment_type === 'delivery') writeLabelValue(doc, 'ENDEREÃO: ', job.delivery_address);
+  if (job.notes) writeLabelValue(doc, 'OBSERVAÇÃO: ', job.notes);
+  addRule(doc);
+
+  doc.font('Helvetica-Bold').fontSize(8).text('ITENS', { width: CONTENT_WIDTH });
+  doc.moveDown(0.25);
+  for (const item of job.items) {
+    const quantity = Number(item.quantity ?? 0);
+    const lineTotal = money(item.line_total);
+    doc.font('Helvetica-Bold').fontSize(8).text(String(item.product_name ?? 'Produto'), {
+      width: CONTENT_WIDTH
+    });
+    doc.font('Helvetica').fontSize(8).text(`${quantity} x ${money(item.unit_price)}`, {
+      width: CONTENT_WIDTH - 55,
+      continued: true
+    });
+    doc.text(lineTotal, { width: 55, align: 'right' });
+    doc.moveDown(0.2);
+  }
+  addRule(doc);
+
+  const totalLine = (label, value, bold = false) => {
+    doc.font(bold ? 'Helvetica-Bold' : 'Helvetica').fontSize(bold ? 10 : 8)
+      .text(label, MARGIN, doc.y, { width: CONTENT_WIDTH - 65, continued: true });
+    doc.text(money(value), { width: 65, align: 'right' });
+  };
+  totalLine('SUBTOTAL', job.subtotal);
+  totalLine('TAXA DE ENTREGA', job.delivery_fee);
+  doc.moveDown(0.2);
+  totalLine('TOTAL', job.total, true);
+  addRule(doc);
+
+  doc.font('Helvetica-Bold').fontSize(8).text('Confira os itens antes de liberar o pedido.', {
+    width: CONTENT_WIDTH,
+    align: 'center'
+  });
+  doc.moveDown(0.3);
+  doc.font('Helvetica').fontSize(7).text('Obrigado pela preferência!', {
+    width: CONTENT_WIDTH,
+    align: 'center'
+  });
+
+  doc.end();
+  await finished;
+  return filePath;
+}
+
+export function formatMoneyForTest(value) {
+  return money(value);
+}
