@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Painel de Vendas | LANCHES BEM</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<style>
+:root{--orange:#e87522;--ink:#20242a;--muted:#6b7280;--line:#e8e8e8;--bg:#f5f6f8}*{box-sizing:border-box}body{margin:0;background:var(--bg);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink)}header{background:#20242a;color:#fff;padding:18px 24px;display:flex;align-items:center;justify-content:space-between;gap:12px}header strong{font-size:19px}header span{color:#f4b27d;font-size:13px}.wrap{max-width:1200px;margin:28px auto;padding:0 18px}.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px;box-shadow:0 4px 18px #17202a0a}.login{max-width:420px;margin:8vh auto}.login h1{margin:0 0 6px;font-size:23px}.muted{color:var(--muted)}label{display:block;font-weight:650;font-size:13px;margin:14px 0 6px}input,button{font:inherit}input{width:100%;padding:12px;border:1px solid #d6d9de;border-radius:9px;background:#fff}button{border:0;border-radius:9px;padding:11px 15px;background:var(--orange);color:white;font-weight:700;cursor:pointer}button.secondary{background:#303740}button:disabled{opacity:.55;cursor:wait}.error{color:#b42318;margin-top:10px}.hidden{display:none!important}.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:18px}.toolbar label{margin:0}.toolbar input{width:auto;min-width:145px}.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:18px 0}.metric{background:#fff;border:1px solid var(--line);border-radius:12px;padding:17px}.metric small{color:var(--muted);display:block}.metric strong{font-size:25px;display:block;margin-top:5px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.panel h2{font-size:17px;margin:0 0 14px}table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:650}td.num,th.num{text-align:right}.tablewrap{overflow:auto;max-height:470px}.status{font-size:13px;color:var(--muted);margin:12px 0}.empty{padding:22px;text-align:center;color:var(--muted)}.print-badge{display:inline-block;padding:4px 8px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;background:#eef0f2;color:#4b5563}.print-badge.printed{background:#e7f6ec;color:#16723a}.print-badge.pending{background:#fff4db;color:#8a5a00}.print-badge.printing{background:#e8f1ff;color:#1e5aa8}.print-badge.failed{background:#fde8e7;color:#a3211b}.orders-panel{margin-top:16px}.orders-table{min-width:760px}.order-filters{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr 1fr auto;gap:10px;align-items:end;margin:14px 0}.order-filters label{margin:0}.order-filters input,.order-filters select{width:100%;min-width:0;padding:10px;border:1px solid #d6d9de;border-radius:9px;background:#fff;font:inherit}@media(max-width:850px){.order-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:430px){.order-filters{grid-template-columns:1fr}}.charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:18px 0}.chart-box{position:relative;height:290px}@media(max-width:800px){.charts-grid{grid-template-columns:1fr}}.actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.actions select{padding:8px;border:1px solid #d6d9de;border-radius:8px;background:#fff}.actions button{padding:8px 10px;font-size:12px}.details{margin-top:12px;padding:14px;background:#f7f8fa;border:1px solid var(--line);border-radius:10px}.details h3{margin:0 0 8px;font-size:16px}.details p{margin:5px 0}.details-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 18px}@media(max-width:600px){.details-grid{grid-template-columns:1fr}}@media(max-width:800px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:1fr}}@media(max-width:430px){header{padding:14px}.cards{gap:8px}.metric{padding:12px}.metric strong{font-size:20px}.wrap{padding:0 10px}}
+
+.store-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:14px 0}
+.store-controls label{margin:0 0 6px}
+.store-controls select,.store-controls input[type=text]{width:100%;padding:11px;border:1px solid #d6d9de;border-radius:9px;background:#fff;font:inherit}
+.store-schedule{min-width:580px}
+.store-schedule input[type=time]{width:118px;min-width:118px;padding:8px;border:1px solid #d6d9de;border-radius:8px;background:#fff}
+.store-schedule input[type=checkbox]{width:18px;height:18px;vertical-align:middle}
+.store-state{font-size:13px;font-weight:800;padding:7px 10px;border-radius:999px;background:#eef0f2;color:#4b5563}
+.store-state.open{background:#e7f6ec;color:#16723a}
+.store-state.closed{background:#fde8e7;color:#a3211b}
+@media(max-width:600px){.store-controls{grid-template-columns:1fr}}
+</style></head>
+<body>
+<header><div><strong>LANCHES BEM</strong><br><span>PAINEL ADMINISTRATIVO DE VENDAS</span></div><button id="logout" class="secondary hidden">Sair</button></header>
+<main class="wrap">
+<section id="login" class="panel login"><h1>Acesso administrativo</h1><p class="muted">Entre com o e-mail autorizado para consultar as vendas.</p><form id="loginForm"><label for="email">E-mail</label><input id="email" type="email" autocomplete="username" required value="elielsonjose.santos47@gmail.com"><label for="password">Senha</label><input id="password" type="password" autocomplete="current-password" required><p id="loginError" class="error"></p><button id="loginBtn" type="submit">Entrar no painel</button></form><p style="margin:14px 0 0"><button id="forgotBtn" type="button" class="secondary">Esqueci minha senha</button></p><p id="resetMessage" class="status"></p><form id="newPasswordForm" class="hidden"><label for="newPassword">Nova senha</label><input id="newPassword" type="password" minlength="8" autocomplete="new-password" required><button type="submit" style="margin-top:12px">Salvar nova senha</button></form></section>
+<section id="dashboard" class="hidden">
+<div id="mainDashboardView">
+<div class="toolbar"><div><label for="from">De</label><input id="from" type="date"></div><div><label for="to">Até</label><input id="to" type="date"></div><button id="apply">Aplicar período</button><button id="export" class="secondary">Exportar Excel</button><button id="expensesOpen" type="button" class="secondary" style="margin-left:auto;font-size:12px;padding:8px 11px">Área interna</button></div>
+<section class="panel" id="storefrontPanel" style="margin:18px 0">
+  <div class="toolbar" style="justify-content:space-between;align-items:center">
+    <h2 style="margin:0">Funcionamento e pedidos online</h2>
+    <span id="storeCurrentStatus" class="store-state">Consultando...</span>
+  </div>
+  <p class="muted">Controle quando o cardápio aceita pedidos. O modo automático segue a agenda semanal; os modos manuais permitem abrir ou suspender os pedidos imediatamente.</p>
+  <form id="storeSettingsForm">
+    <div class="store-controls">
+      <div>
+        <label for="storeManualMode">Controle de abertura</label>
+        <select id="storeManualMode">
+          <option value="auto">Automático — seguir os horários</option>
+          <option value="open">Abrir agora — ignorar os horários</option>
+          <option value="closed">Fechar agora — suspender pedidos</option>
+        </select>
+      </div>
+      <div>
+        <label for="storeClosedMessage">Mensagem exibida quando estiver fechado</label>
+        <input id="storeClosedMessage" type="text" maxlength="240" placeholder="Ex.: Voltamos amanhã às 19h.">
+      </div>
+    </div>
+    <h3 style="font-size:15px;margin:18px 0 4px">Agenda semanal</h3>
+    <p class="muted" style="font-size:12px">Marque os dias de atendimento e defina abertura e fechamento. Também é possível configurar horários que passam da meia-noite.</p>
+    <div class="tablewrap" style="max-height:none">
+      <table class="store-schedule">
+        <thead><tr><th>Dia</th><th>Atende</th><th>Abertura</th><th>Fechamento</th></tr></thead>
+        <tbody id="storeScheduleRows"><tr><td colspan="4" class="empty">Carregando agenda...</td></tr></tbody>
+      </table>
+    </div>
+    <div class="toolbar" style="margin:16px 0 0;align-items:center">
+      <button id="storeSave" type="submit">Salvar funcionamento</button>
+      <span id="storeUpdatedAt" class="muted" style="font-size:12px"></span>
+    </div>
+    <p id="storeSettingsMessage" class="status" aria-live="polite"></p>
+  </form>
+</section>
+<p id="status" class="status">Carregando vendas...</p>
+<p id="autoRefreshNote" class="status" aria-live="polite">Atualização automática de pedidos a cada 30 segundos.</p>
+<div class="cards"><div class="metric"><small>Faturamento de produtos</small><strong id="revenue">R$ 0,00</strong></div><div class="metric"><small>Pedidos válidos</small><strong id="orders">0</strong></div><div class="metric"><small>Unidades vendidas</small><strong id="units">0</strong></div><div class="metric"><small>Ticket médio</small><strong id="ticket">R$ 0,00</strong></div></div>
+<section class="panel" style="margin:18px 0"><h2>Resumo financeiro do período</h2><p class="muted">Valores calculados com base nos pedidos dentro do período selecionado. Pedidos cancelados ficam fora do faturamento válido e aparecem separadamente.</p><div class="cards"><div class="metric"><small>Venda de produtos</small><strong id="financeProducts">R$ 0,00</strong></div><div class="metric"><small>Taxas de entrega</small><strong id="financeDelivery">R$ 0,00</strong></div><div class="metric"><small>Faturamento total válido</small><strong id="financeTotal">R$ 0,00</strong></div><div class="metric"><small>Valor de pedidos cancelados</small><strong id="financeCancelled">R$ 0,00</strong></div></div><div class="cards"><div class="metric"><small>Valor efetivamente recebido</small><strong id="financeReceived">R$ 0,00</strong></div><div class="metric"><small>Pagamentos pendentes</small><strong id="financePending">R$ 0,00</strong></div><div class="metric"><small>Pagamentos estornados</small><strong id="financeRefunded">R$ 0,00</strong></div><div class="metric"><small>Pedidos sem conferência</small><strong id="financeUnrecorded">0</strong></div></div><p id="financeNote" class="status">O faturamento total considera produtos e entrega. Não representa lucro nem confirmação de pagamento.</p></section>
+<section class="panel" style="margin:18px 0"><h2>Gráficos de vendas</h2><p class="muted">Os gráficos consideram apenas pedidos não cancelados e respeitam o período selecionado acima.</p><div class="charts-grid"><section><h3 style="font-size:15px">Faturamento por dia</h3><div class="chart-box"><canvas id="dailySalesChart" aria-label="Gráfico de faturamento por dia" role="img"></canvas></div></section><section><h3 style="font-size:15px">Faturamento por mês</h3><div class="chart-box"><canvas id="monthlySalesChart" aria-label="Gráfico de faturamento por mês" role="img"></canvas></div></section><section><h3 style="font-size:15px">Pedidos por horário</h3><div class="chart-box"><canvas id="hourlyOrdersChart" aria-label="Gráfico de quantidade de pedidos por horário" role="img"></canvas></div></section><section><h3 style="font-size:15px">Entregas por bairro</h3><p class="muted" style="font-size:12px">Somente pedidos de entrega válidos. Agrupados pelo bairro informado no checkout.</p><div class="chart-box"><canvas id="deliveryNeighborhoodChart" aria-label="Gráfico de entregas por bairro" role="img"></canvas></div></section></div></section>
+<section class="panel" style="margin:18px 0"><h2>Desempenho dos produtos</h2><p class="muted">Análise baseada nos itens de pedidos válidos dentro do período selecionado. Produtos sem vendas também são identificados.</p><div class="cards"><div class="metric"><small>Produtos com vendas</small><strong id="productsWithSales">0</strong></div><div class="metric"><small>Produtos sem vendas</small><strong id="productsWithoutSales">0</strong></div><div class="metric"><small>Produto líder em unidades</small><strong id="topProductName" style="font-size:17px">—</strong></div><div class="metric"><small>Unidades do líder</small><strong id="topProductUnits">0</strong></div></div><div class="grid"><section><h3 style="font-size:15px">10 mais vendidos</h3><div class="tablewrap"><table><thead><tr><th>#</th><th>Produto</th><th class="num">Unidades</th><th class="num">Faturamento</th></tr></thead><tbody id="topProductsTable"></tbody></table></div></section><section><h3 style="font-size:15px">10 menos vendidos</h3><div class="tablewrap"><table><thead><tr><th>#</th><th>Produto</th><th class="num">Unidades</th><th class="num">Faturamento</th></tr></thead><tbody id="bottomProductsTable"></tbody></table></div></section></div></section>
+<div class="grid"><section class="panel"><h2>Ranking de produtos</h2><div class="tablewrap"><table><thead><tr><th>#</th><th>Produto</th><th class="num">Qtd.</th><th class="num">Faturamento</th></tr></thead><tbody id="ranking"></tbody></table></div></section>
+<section class="panel"><h2>Vendas recentes</h2><div class="tablewrap"><table><thead><tr><th>Data</th><th>Pedido</th><th>Status</th><th>Pagamento</th><th class="num">Total</th></tr></thead><tbody id="recent"></tbody></table></div></section></div>
+<section class="panel orders-panel"><div class="toolbar" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Gestão de pedidos</h2><button id="refreshPrintJobs" type="button" class="secondary">Atualizar impressão</button></div><p id="printRefreshNote" class="status" aria-live="polite">Situação da impressão carregada junto com os pedidos.</p><p class="muted">Consulte os dados do cliente, acompanhe o andamento e cancele pedidos quando necessário. Pedidos cancelados permanecem no histórico.</p><div class="order-filters"><div><label for="orderSearch">Buscar pedido, cliente ou telefone</label><input id="orderSearch" type="search" placeholder="Ex.: 000085 ou Maria"></div><div><label for="orderStatusFilter">Situação</label><select id="orderStatusFilter"><option value="">Todas</option><option value="received">Recebido</option><option value="preparing">Em preparo</option><option value="ready">Pronto</option><option value="delivered">Entregue</option><option value="cancelled">Cancelado</option></select></div><div><label for="orderTypeFilter">Modalidade</label><select id="orderTypeFilter"><option value="">Todas</option><option value="delivery">Entrega</option><option value="pickup">Retirada</option></select></div><div><label for="orderPaymentFilter">Pagamento</label><select id="orderPaymentFilter"><option value="">Todos</option><option value="unrecorded">Não conferido</option><option value="pending">Pendente</option><option value="paid">Pago</option><option value="refunded">Estornado</option></select></div><div><label for="orderFrom">Data inicial</label><input id="orderFrom" type="date"></div><div><label for="orderTo">Data final</label><input id="orderTo" type="date"></div><button id="clearOrderFilters" type="button" class="secondary">Limpar</button></div><p id="orderFilterSummary" class="status" aria-live="polite"></p><div class="tablewrap"><table class="orders-table"><thead><tr><th>Data</th><th>Pedido</th><th>Cliente</th><th>Status</th><th>Pagamento</th><th>Impressão</th><th class="num">Total</th><th>Ações</th></tr></thead><tbody id="ordersList"></tbody></table></div><div id="orderDetails" class="details hidden"></div></section>
+</div>
+<section id="expensesView" class="hidden">
+<div class="toolbar"><button id="expensesBack" type="button" class="secondary">← Voltar ao painel</button><span class="muted" style="font-size:13px">GESTÃO INTERNA • DESPESAS</span></div>
+<section class="panel"><h2>Controle de despesas</h2><p class="muted">Registre os gastos da lanchonete. Esta área é exibida somente após o login administrativo.</p>
+<div class="cards"><div class="metric"><small>Faturamento válido no período</small><strong id="expenseRevenue">R$ 0,00</strong></div><div class="metric"><small>Despesas registradas</small><strong id="expenseTotal">R$ 0,00</strong></div><div class="metric"><small>Resultado operacional estimado</small><strong id="expenseResult">R$ 0,00</strong></div><div class="metric"><small>Quantidade de despesas</small><strong id="expenseCount">0</strong></div></div>
+<p class="status">O resultado é uma estimativa: faturamento válido menos despesas cadastradas. Não equivale ao lucro contábil e depende do registro de todos os custos.</p></section>
+<section class="panel" style="margin-top:16px"><h2 id="expenseFormTitle">Registrar despesa</h2><form id="expenseForm"><input type="hidden" id="expenseId"><div class="grid"><div><label for="expenseDate">Data</label><input id="expenseDate" type="date" required></div><div><label for="expenseDescription">Descrição</label><input id="expenseDescription" maxlength="120" placeholder="Ex.: Conta de energia" required></div><div><label for="expenseCategory">Categoria</label><select id="expenseCategory" required><option value="">Selecione</option><option>Energia</option><option>Água</option><option>Internet</option><option>Aluguel</option><option>Salários</option><option>Compras de ingredientes</option><option>Embalagens</option><option>Gás</option><option>Manutenção</option><option>Taxas e tarifas</option><option>Marketing</option><option>Impostos</option><option>Outros</option></select></div><div><label for="expenseType">Tipo de despesa</label><select id="expenseType" required><option value="fixed">Fixa</option><option value="variable">Variável</option></select></div><div><label for="expenseAmount">Valor (R$)</label><input id="expenseAmount" type="number" min="0.01" step="0.01" placeholder="0,00" required></div><div><label for="expenseNotes">Observações</label><input id="expenseNotes" maxlength="300" placeholder="Opcional"></div></div><div class="actions" style="margin-top:16px"><button id="expenseSave" type="submit">Salvar despesa</button><button id="expenseCancelEdit" type="button" class="secondary hidden">Cancelar edição</button></div><p id="expenseMessage" class="status" aria-live="polite"></p></form></section>
+<section class="panel" style="margin-top:16px"><div class="toolbar"><div><label for="expenseFrom">De</label><input id="expenseFrom" type="date"></div><div><label for="expenseTo">Até</label><input id="expenseTo" type="date"></div><div><label for="expenseCategoryFilter">Categoria</label><select id="expenseCategoryFilter"><option value="">Todas</option><option>Energia</option><option>Água</option><option>Internet</option><option>Aluguel</option><option>Salários</option><option>Compras de ingredientes</option><option>Embalagens</option><option>Gás</option><option>Manutenção</option><option>Taxas e tarifas</option><option>Marketing</option><option>Impostos</option><option>Outros</option></select></div><button id="expenseFilter" type="button">Filtrar</button><button id="expenseExport" type="button" class="secondary">Exportar despesas</button></div><h2>Despesas cadastradas</h2><div class="tablewrap"><table><thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Tipo</th><th class="num">Valor</th><th>Ações</th></tr></thead><tbody id="expensesList"></tbody></table></div></section>
+</section>
+</section></main>
+<script>
+const SUPABASE_URL='https://tegldlnixhtfacutwupf.supabase.co';
+const SUPABASE_KEY='sb_publishable_mqt1p-fRc84gpdVzsxxt8w_4B-XGf-l';
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id), brl=n=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(Number(n)||0);
+let allOrders=[],allItems=[],allProducts=[],allPrintJobs=[],filteredOrders=[],filteredItems=[],selectedOrderDetailsId=null;let dailySalesChart=null,monthlySalesChart=null,hourlyOrdersChart=null,deliveryNeighborhoodChart=null;
+const STORE_DAYS=[{id:0,name:'Domingo'},{id:1,name:'Segunda-feira'},{id:2,name:'Terça-feira'},{id:3,name:'Quarta-feira'},{id:4,name:'Quinta-feira'},{id:5,name:'Sexta-feira'},{id:6,name:'Sábado'}];
+let currentStoreSettings=null;
+function renderStoreSchedule(schedule){
+ $('storeScheduleRows').innerHTML=STORE_DAYS.map(day=>{
+  const row=schedule?.[String(day.id)]||{enabled:false,open:'19:00',close:'23:00'};
+  return '<tr><td><strong>'+day.name+'</strong></td><td><input type="checkbox" data-store-enabled="'+day.id+'" '+(row.enabled?'checked':'')+' aria-label="Atender em '+day.name+'"></td><td><input type="time" data-store-open="'+day.id+'" value="'+esc(row.open||'19:00')+'"></td><td><input type="time" data-store-close="'+day.id+'" value="'+esc(row.close||'23:00')+'"></td></tr>';
+ }).join('');
+}
+function isStoreOpenNow(settings){
+ if(!settings)return false;
+ if(settings.manual_mode==='open')return true;
+ if(settings.manual_mode==='closed')return false;
+ const parts=new Intl.DateTimeFormat('en-US',{timeZone:settings.timezone||'America/Maceio',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date());
+ const values=Object.fromEntries(parts.map(x=>[x.type,x.value]));
+ const day=({Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6})[values.weekday];
+ const now=Number(values.hour)*60+Number(values.minute);
+ const agenda=settings.weekly_schedule||{};
+ const today=agenda[String(day)]||{};
+ const minutes=value=>{if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(String(value||'')))return null;const p=value.split(':').map(Number);return p[0]*60+p[1]};
+ if(today.enabled){const open=minutes(today.open),close=minutes(today.close);if(open!==null&&close!==null&&open!==close){if(open<close&&now>=open&&now<close)return true;if(open>close&&(now>=open||now<close))return true}}
+ const yesterday=agenda[String((day+6)%7)]||{};
+ if(yesterday.enabled){const open=minutes(yesterday.open),close=minutes(yesterday.close);if(open!==null&&close!==null&&open>close&&now<close)return true}
+ return false;
+}
+function renderStoreCurrentStatus(settings){
+ const node=$('storeCurrentStatus');if(!settings){node.textContent='Indisponível';node.className='store-state closed';return}
+ const open=isStoreOpenNow(settings);
+ node.textContent=(open?'ABERTA':'FECHADA')+' • '+(settings.manual_mode==='auto'?'agenda automática':'controle manual');
+ node.className='store-state '+(open?'open':'closed');
+}
+async function loadStoreSettings(){
+ $('storeSettingsMessage').textContent='Carregando configuração...';
+ const {data,error}=await db.from('store_settings').select('manual_mode,timezone,weekly_schedule,closed_message,updated_at').eq('id',1).single();
+ if(error)throw error;
+ currentStoreSettings=data;
+ $('storeManualMode').value=data.manual_mode||'auto';
+ $('storeClosedMessage').value=data.closed_message||'No momento, não estamos recebendo pedidos.';
+ renderStoreSchedule(data.weekly_schedule||{});
+ renderStoreCurrentStatus(data);
+ $('storeUpdatedAt').textContent=data.updated_at?'Última atualização: '+new Date(data.updated_at).toLocaleString('pt-BR',{timeZone:data.timezone||'America/Maceio'}):'';
+ $('storeSettingsMessage').textContent='Configuração carregada.';
+}
+
+function formatOrderNumber(order){const n=order?.daily_order_number;return String(n??order?.order_number??'').padStart(3,'0')}
+function isCancelled(s){return ['cancelled','canceled','cancelado','cancelada'].includes(String(s||'').trim().toLowerCase())}
+async function pages(table,select,orderCol){let out=[],from=0;while(true){const {data,error}=await db.from(table).select(select).order(orderCol,{ascending:false}).range(from,from+999);if(error)throw error;out=out.concat(data||[]);if(!data||data.length<1000)break;from+=1000}return out}
+async function loadData(){
+ $('status').textContent='Carregando pedidos e produtos...';
+ const [o,i,p,j]=await Promise.all([pages('orders','id,order_number,daily_order_number,business_date,created_at,status,subtotal,total,customer_name,customer_phone,fulfillment_type,delivery_address,notes,delivery_fee,payment_status,payment_method,paid_at,refunded_amount','created_at'),pages('order_items','id,order_id,product_id,product_name,quantity,unit_price,line_total','created_at'),db.from('products').select('id,name,category').order('name'),db.rpc('admin_list_print_jobs')]);
+ if(o.error)throw o.error;if(i.error)throw i.error;if(p.error)throw p.error;if(j.error)throw j.error;
+ allOrders=o;allItems=i;allProducts=p.data||[];allPrintJobs=j.data||[];applyFilters();
+}
+function applyFilters(){
+ const start=$('from').value?new Date($('from').value+'T00:00:00-03:00'):null;
+ const end=$('to').value?new Date($('to').value+'T23:59:59.999-03:00'):null;
+ filteredOrders=allOrders.filter(x=>!isCancelled(x.status)&&(!start||new Date(x.created_at)>=start)&&(!end||new Date(x.created_at)<=end));
+ const ids=new Set(filteredOrders.map(x=>x.id));filteredItems=allItems.filter(x=>ids.has(x.order_id));
+ render();
+}
+function render(){
+ const revenue=filteredOrders.reduce((s,x)=>s+Number(x.subtotal??x.total??0),0),units=filteredItems.reduce((s,x)=>s+Number(x.quantity||0),0);
+ const delivery=filteredOrders.reduce((s,x)=>s+Number(x.delivery_fee||0),0);
+ const total=filteredOrders.reduce((s,x)=>s+Number(x.total??(Number(x.subtotal||0)+Number(x.delivery_fee||0))),0);
+ const start=$('from').value?new Date($('from').value+'T00:00:00-03:00'):null,end=$('to').value?new Date($('to').value+'T23:59:59.999-03:00'):null;
+ const cancelled=allOrders.filter(x=>isCancelled(x.status)&&(!start||new Date(x.created_at)>=start)&&(!end||new Date(x.created_at)<=end));
+ const cancelledTotal=cancelled.reduce((s,x)=>s+Number(x.total??(Number(x.subtotal||0)+Number(x.delivery_fee||0))),0);
+ $('revenue').textContent=brl(revenue);$('orders').textContent=filteredOrders.length;$('units').textContent=units;$('ticket').textContent=brl(filteredOrders.length?revenue/filteredOrders.length:0);
+ $('financeProducts').textContent=brl(revenue);$('financeDelivery').textContent=brl(delivery);$('financeTotal').textContent=brl(total);$('financeCancelled').textContent=brl(cancelledTotal);
+ const paid=filteredOrders.filter(x=>x.payment_status==='paid'),pending=filteredOrders.filter(x=>x.payment_status==='pending'),refunded=filteredOrders.filter(x=>x.payment_status==='refunded'),unrecorded=filteredOrders.filter(x=>!x.payment_status||x.payment_status==='unrecorded');
+ $('financeReceived').textContent=brl(paid.reduce((s,x)=>s+Number(x.total||0),0));$('financePending').textContent=brl(pending.reduce((s,x)=>s+Number(x.total||0),0));$('financeRefunded').textContent=brl(refunded.reduce((s,x)=>s+Number(x.refunded_amount||0),0));$('financeUnrecorded').textContent=unrecorded.length;
+ $('financeNote').textContent=filteredOrders.length+' pedidos válidos • '+cancelled.length+' cancelados no período. Faturamento total = produtos + entrega; não representa lucro nem confirmação de pagamento.';
+ const map=new Map(allProducts.map(p=>[p.id,{name:p.name,qty:0,value:0}]));
+ filteredItems.forEach(it=>{let key=it.product_id;if(!map.has(key)){key='legacy:'+it.product_name;if(!map.has(key))map.set(key,{name:it.product_name||'Produto sem nome',qty:0,value:0})}const x=map.get(key);x.qty+=Number(it.quantity||0);x.value+=Number(it.line_total??(Number(it.quantity||0)*Number(it.unit_price||0)))});
+ const ranked=[...map.values()].sort((a,b)=>b.qty-a.qty||b.value-a.value||a.name.localeCompare(b.name,'pt-BR'));
+ $('ranking').innerHTML=ranked.map((x,n)=>'<tr><td>'+(n+1)+'</td><td>'+esc(x.name)+'</td><td class="num">'+x.qty+'</td><td class="num">'+brl(x.value)+'</td></tr>').join('');
+ const sold=ranked.filter(x=>x.qty>0),unsold=ranked.filter(x=>x.qty===0);
+ $('productsWithSales').textContent=sold.length;
+ $('productsWithoutSales').textContent=unsold.length;
+ $('topProductName').textContent=sold.length?sold[0].name:'—';
+ $('topProductUnits').textContent=sold.length?sold[0].qty:0;
+ const productRows=(rows)=>rows.length?rows.map((x,n)=>'<tr><td>'+(n+1)+'</td><td>'+esc(x.name)+'</td><td class="num">'+x.qty+'</td><td class="num">'+brl(x.value)+'</td></tr>').join(''):'<tr><td colspan="4" class="empty">Sem dados para o período selecionado.</td></tr>';
+ $('topProductsTable').innerHTML=productRows(sold.slice(0,10));
+ $('bottomProductsTable').innerHTML=productRows([...ranked].sort((a,b)=>a.qty-b.qty||a.value-b.value||a.name.localeCompare(b.name,'pt-BR')).slice(0,10));
+ $('recent').innerHTML=[...filteredOrders].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)).slice(0,30).map(x=>'<tr><td>'+new Date(x.created_at).toLocaleString('pt-BR')+'</td><td>'+esc(formatOrderNumber(x))+'</td><td>'+esc(x.status||'—')+'</td><td class="num">'+brl(x.subtotal??x.total)+'</td></tr>').join('');
+ renderCharts(); renderOrders();$('status').textContent=filteredProductsCount()+' produtos no catálogo • '+filteredItems.length+' linhas de itens válidos • cancelados excluídos dos indicadores.';
+}
+
+function renderCharts(){
+ if(!window.Chart)return;
+ const amount=o=>Number(o.total??(Number(o.subtotal||0)+Number(o.delivery_fee||0)));
+ const dayMap=new Map(),monthMap=new Map(),hourMap=new Map(Array.from({length:24},(_,h)=>[h,0]));
+ filteredOrders.forEach(o=>{
+  const d=new Date(o.created_at),day=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  const month=day.slice(0,7);dayMap.set(day,(dayMap.get(day)||0)+amount(o));monthMap.set(month,(monthMap.get(month)||0)+amount(o));hourMap.set(d.getHours(),(hourMap.get(d.getHours())||0)+1);
+ });
+ const days=[...dayMap.keys()].sort(),months=[...monthMap.keys()].sort();
+ const dateLabel=s=>{const [y,m,d]=s.split('-');return d+'/'+m+'/'+y};
+ const monthLabel=s=>{const [y,m]=s.split('-');return m+'/'+y};
+ const common={responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>ctx.dataset.label+': '+(ctx.dataset.type==='bar'&&ctx.dataset.label==='Pedidos'?ctx.parsed.y:brl(ctx.parsed.y))}}}};
+ if(dailySalesChart)dailySalesChart.destroy();
+ dailySalesChart=new Chart($('dailySalesChart'),{type:'bar',data:{labels:days.map(dateLabel),datasets:[{label:'Faturamento',data:days.map(k=>dayMap.get(k)),backgroundColor:'#e87522',borderRadius:5}]},options:{...common,scales:{y:{beginAtZero:true,ticks:{callback:v=>'R$ '+Number(v).toLocaleString('pt-BR')}}}}});
+ if(monthlySalesChart)monthlySalesChart.destroy();
+ monthlySalesChart=new Chart($('monthlySalesChart'),{type:'bar',data:{labels:months.map(monthLabel),datasets:[{label:'Faturamento',data:months.map(k=>monthMap.get(k)),backgroundColor:'#303740',borderRadius:5}]},options:{...common,scales:{y:{beginAtZero:true,ticks:{callback:v=>'R$ '+Number(v).toLocaleString('pt-BR')}}}}});
+ if(hourlyOrdersChart)hourlyOrdersChart.destroy();
+ hourlyOrdersChart=new Chart($('hourlyOrdersChart'),{type:'bar',data:{labels:Array.from({length:24},(_,h)=>String(h).padStart(2,'0')+'h'),datasets:[{label:'Pedidos',data:Array.from({length:24},(_,h)=>hourMap.get(h)||0),backgroundColor:'#e87522',borderRadius:5}]},options:{...common,scales:{y:{beginAtZero:true,ticks:{precision:0}}}}});
+ const neighborhoodMap=new Map();
+ filteredOrders.filter(o=>String(o.fulfillment_type||'').toLowerCase()==='delivery').forEach(o=>{
+  const address=String(o.delivery_address||'');
+  const match=address.match(/bairro\\s*:\\s*([^,]+)/i);
+  const neighborhood=(match?match[1].trim():'Bairro não identificado').replace(/\\s+/g,' ');
+  const key=neighborhood.toLocaleLowerCase('pt-BR');
+  const current=neighborhoodMap.get(key)||{label:neighborhood,count:0};
+  current.count++;neighborhoodMap.set(key,current);
+ });
+ const neighborhoods=[...neighborhoodMap.values()].sort((a,b)=>b.count-a.count||a.label.localeCompare(b.label,'pt-BR')).slice(0,10);
+ if(deliveryNeighborhoodChart)deliveryNeighborhoodChart.destroy();
+ deliveryNeighborhoodChart=new Chart($('deliveryNeighborhoodChart'),{type:'bar',data:{labels:neighborhoods.map(x=>x.label),datasets:[{label:'Entregas',data:neighborhoods.map(x=>x.count),backgroundColor:'#303740',borderRadius:5}]},options:{...common,indexAxis:'y',scales:{x:{beginAtZero:true,ticks:{precision:0}}}}});
+}
+
+function paymentStatusLabel(s){return ({unrecorded:'Não conferido',pending:'Pendente',paid:'Pago',refunded:'Estornado'})[s||'unrecorded']||'Não conferido'}
+function paymentMethodLabel(m){return ({pix:'Pix',cash:'Dinheiro',debit_card:'Cartão de débito',credit_card:'Cartão de crédito',other:'Outro'})[m]||'Não informada'}
+function printJobForOrder(orderId){return allPrintJobs.find(job=>job.order_id===orderId)||null}
+function printStatusLabel(status){return ({pending:'Aguardando',printing:'Em impressão',printed:'Impresso',failed:'Falha'})[status]||'Sem tarefa'}
+function printStatusClass(status){return ['pending','printing','printed','failed'].includes(status)?status:'none'}
+function renderOrders(){
+ const term=$('orderSearch').value.trim().toLocaleLowerCase('pt-BR');
+ const status=$('orderStatusFilter').value;
+ const type=$('orderTypeFilter').value;
+ const payment=$('orderPaymentFilter').value;
+ const from=$('orderFrom').value?new Date($('orderFrom').value+'T00:00:00-03:00'):null;
+ const to=$('orderTo').value?new Date($('orderTo').value+'T23:59:59.999-03:00'):null;
+ const rows=allOrders.filter(x=>{
+  const number=formatOrderNumber(x).toLocaleLowerCase('pt-BR');
+  const searchable=[number,String(x.order_number??''),x.customer_name||'',x.customer_phone||''].join(' ').toLocaleLowerCase('pt-BR');
+  const statusMatch=!status||(status==='cancelled'?isCancelled(x.status):x.status===status);
+  const paymentMatch=!payment||(x.payment_status||'unrecorded')===payment;
+  const typeMatch=!type||String(x.fulfillment_type||'').toLowerCase()===type;
+  const date=new Date(x.created_at);
+  return (!term||searchable.includes(term))&&statusMatch&&paymentMatch&&typeMatch&&(!from||date>=from)&&(!to||date<=to);
+ }).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+ $('orderFilterSummary').textContent=rows.length+' de '+allOrders.length+' pedidos encontrados.';
+ $('ordersList').innerHTML=rows.map(x=>{const printJob=printJobForOrder(x.id);const printState=printJob?.status||'none';return '<tr><td>'+new Date(x.created_at).toLocaleString('pt-BR')+'</td><td>'+esc(formatOrderNumber(x))+'</td><td>'+esc(x.customer_name||'—')+'</td><td>'+esc(x.status||'—')+'</td><td>'+esc(paymentStatusLabel(x.payment_status))+'</td><td><span class="print-badge '+printStatusClass(printState)+'">'+esc(printStatusLabel(printState))+'</span></td><td class="num">'+brl(x.total??x.subtotal)+'</td><td><div class="actions"><button type="button" class="secondary" data-detail="'+x.id+'">Detalhes</button><select aria-label="Novo status do pedido '+formatOrderNumber(x)+'" data-status="'+x.id+'"><option value="received" '+(x.status==='received'?'selected':'')+'>Recebido</option><option value="preparing" '+(x.status==='preparing'?'selected':'')+'>Em preparo</option><option value="ready" '+(x.status==='ready'?'selected':'')+'>Pronto</option><option value="delivered" '+(x.status==='delivered'?'selected':'')+'>Entregue</option><option value="cancelled" '+(isCancelled(x.status)?'selected':'')+'>Cancelado</option></select><button type="button" data-save="'+x.id+'">Salvar</button></div></td></tr>'}).join('');
+ if(!rows.length)$('ordersList').innerHTML='<tr><td colspan="8" class="empty">Nenhum pedido encontrado.</td></tr>';
+}
+function showOrderDetails(id){
+ selectedOrderDetailsId=id;
+ const o=allOrders.find(x=>x.id===id);if(!o)return;
+ const items=allItems.filter(x=>x.order_id===id);
+ $('orderDetails').classList.remove('hidden');
+ $('orderDetails').innerHTML='<h3>Pedido #'+esc(formatOrderNumber(o))+'</h3><div class="details-grid"><p><b>Cliente:</b> '+esc(o.customer_name||'—')+'</p><p><b>Telefone:</b> '+esc(o.customer_phone||'—')+'</p><p><b>Tipo:</b> '+esc(o.fulfillment_type||'—')+'</p><p><b>Status:</b> '+esc(o.status||'—')+'</p><p><b>Impressão:</b> '+esc(printStatusLabel(printJobForOrder(id)?.status))+'</p><p><b>Tentativas de impressão:</b> '+Number(printJobForOrder(id)?.attempts||0)+'</p><p><b>Impresso em:</b> '+esc(printJobForOrder(id)?.printed_at?new Date(printJobForOrder(id).printed_at).toLocaleString("pt-BR"):'—')+'</p><p><b>Último erro:</b> '+esc(printJobForOrder(id)?.last_error||'—')+'</p><p><b>Endereço:</b> '+esc(o.delivery_address||'Não informado')+'</p><p><b>Observações:</b> '+esc(o.notes||'Nenhuma')+'</p><p><b>Subtotal:</b> '+brl(o.subtotal)+'</p><p><b>Taxa de entrega:</b> '+brl(o.delivery_fee)+'</p><p><b>Total:</b> '+brl(o.total)+'</p><p><b>Pagamento:</b> '+esc(paymentStatusLabel(o.payment_status))+'</p><p><b>Forma:</b> '+esc(paymentMethodLabel(o.payment_method))+'</p><p><b>Recebido em:</b> '+esc(o.paid_at?new Date(o.paid_at).toLocaleString("pt-BR"):'—')+'</p><p><b>Valor estornado:</b> '+brl(o.refunded_amount||0)+'</p></div><div class="details" style="margin-top:12px"><h3>Atualizar pagamento</h3><div class="details-grid"><label>Situação do pagamento<select id="paymentStatusInput"><option value="unrecorded" '+((o.payment_status||'unrecorded')==='unrecorded'?'selected':'')+'>Não conferido</option><option value="pending" '+(o.payment_status==='pending'?'selected':'')+'>Pendente</option><option value="paid" '+(o.payment_status==='paid'?'selected':'')+'>Pago</option><option value="refunded" '+(o.payment_status==='refunded'?'selected':'')+'>Estornado</option></select></label><label>Forma de pagamento<select id="paymentMethodInput"><option value="">Não informada</option><option value="pix" '+(o.payment_method==='pix'?'selected':'')+'>Pix</option><option value="cash" '+(o.payment_method==='cash'?'selected':'')+'>Dinheiro</option><option value="debit_card" '+(o.payment_method==='debit_card'?'selected':'')+'>Cartão de débito</option><option value="credit_card" '+(o.payment_method==='credit_card'?'selected':'')+'>Cartão de crédito</option><option value="other" '+(o.payment_method==='other'?'selected':'')+'>Outro</option></select></label></div><div id="refundControls" style="margin-top:10px"><label>Valor do estorno<select id="refundModeInput"><option value="full" '+(Number(o.refunded_amount||0)>=Number(o.total||0)&&Number(o.refunded_amount||0)>0?'selected':'')+'>Estorno total</option><option value="partial" '+(Number(o.refunded_amount||0)>0&&Number(o.refunded_amount||0)<Number(o.total||0)?'selected':'')+'>Outro valor (parcial)</option></select></label><label id="refundAmountWrap" style="display:none;margin-top:8px">Valor a estornar (R$)<input id="refundAmountInput" type="number" min="0.01" step="0.01" value="'+Number(o.refunded_amount||0).toFixed(2)+'"></label><p id="refundHelp" class="muted">O estorno total considera o valor integral do pedido.</p></div><button type="button" style="margin-top:10px" data-payment-save="'+o.id+'">Salvar pagamento</button></div><h3 style="margin-top:12px">Itens do pedido</h3>'+(items.length?'<ul>'+items.map(i=>'<li>'+esc(i.product_name)+' — '+Number(i.quantity)+' × '+brl(i.unit_price)+' = '+brl(i.line_total)+'</li>').join('')+'</ul>':'<p>Nenhum item encontrado.</p>');
+}
+async function saveOrderPayment(id){
+ const status=$('paymentStatusInput')?.value,method=$('paymentMethodInput')?.value,order=allOrders.find(x=>x.id===id);if(!order)return;
+ if(!['unrecorded','pending','paid','refunded'].includes(status)){alert('Situação de pagamento inválida.');return}
+ if(status==='paid'&&!method){alert('Selecione a forma de pagamento antes de marcar como pago.');return}
+ const updates={payment_status:status,payment_method:method||null};
+ if(status==='refunded'){
+  const mode=$('refundModeInput')?.value||'full';
+  const amount=mode==='full'?Number(order.total||0):Number($('refundAmountInput')?.value||0);
+  if(!Number.isFinite(amount)||amount<=0||amount>Number(order.total||0)){alert('Informe um valor maior que zero e que não ultrapasse o total do pedido.');return}
+  updates.refunded_amount=Number(amount.toFixed(2));
+ }else{updates.refunded_amount=0;}
+ const button=document.querySelector('[data-payment-save="'+id+'"]');if(button){button.disabled=true;button.textContent='Salvando...'}
+ if(status==='paid'&&order.payment_status!=='paid')updates.paid_at=new Date().toISOString();
+ if(status==='unrecorded'||status==='pending')updates.paid_at=null;
+ try{const {data,error}=await db.from('orders').update(updates).eq('id',id).select('id,payment_status,payment_method,paid_at,refunded_amount').single();if(error)throw error;if(!data)throw new Error('Nenhum pedido foi atualizado.');Object.assign(order,data);applyFilters();showOrderDetails(id);alert('Informações de pagamento atualizadas.');}
+ catch(err){console.error(err);alert('Não foi possível salvar o pagamento: '+(err.message||'erro desconhecido'))}
+ finally{if(button){button.disabled=false;button.textContent='Salvar pagamento'}}
+}
+async function refreshPrintJobs(silent=false){
+ const button=$('refreshPrintJobs');
+ if(!silent&&button){button.disabled=true;button.textContent='Atualizando...'}
+ try{
+  const {data,error}=await db.rpc('admin_list_print_jobs');
+  if(error)throw error;
+  allPrintJobs=data||[];
+  renderOrders();
+  if(selectedOrderDetailsId&&!$('orderDetails').classList.contains('hidden'))showOrderDetails(selectedOrderDetailsId);
+  $('printRefreshNote').textContent='Situação atualizada às '+new Date().toLocaleTimeString('pt-BR')+'.';
+ }catch(err){
+  console.error('Erro ao atualizar impressões:',err);
+  $('printRefreshNote').textContent='Não foi possível atualizar a situação da impressão.';
+  if(!silent)alert('Não foi possível consultar as impressões: '+(err.message||'erro desconhecido'));
+ }finally{
+  if(!silent&&button){button.disabled=false;button.textContent='Atualizar impressão'}
+ }
+}
+async function saveOrderStatus(id){
+ const select=document.querySelector('[data-status="'+id+'"]');if(!select)return;
+ const next=select.value;const order=allOrders.find(x=>x.id===id);if(!order)return;
+ if(next===order.status){alert('Este pedido já está com esse status.');return}
+ if(next==='cancelled'&&!confirm('Confirma o cancelamento deste pedido? O registro será mantido no histórico.'))return;
+ if(!['received','preparing','ready','delivered','cancelled'].includes(next)){alert('Status inválido.');return}
+ const button=document.querySelector('[data-save="'+id+'"]');if(button){button.disabled=true;button.textContent='Salvando...'}
+ try{
+  const {data,error}=await db.from('orders').update({status:next}).eq('id',id).select('id,status').single();
+  if(error)throw error;if(!data)throw new Error('Nenhum pedido foi atualizado. Verifique sua permissão.');
+  order.status=data.status;applyFilters();
+  if(!$('orderDetails').classList.contains('hidden')&&$('orderDetails').innerHTML.includes(id.slice(0,8)))showOrderDetails(id);
+  alert(next==='cancelled'?'Pedido cancelado. O histórico foi preservado.':'Status do pedido atualizado.');
+ }catch(err){console.error(err);alert('Não foi possível atualizar o pedido: '+(err.message||'erro desconhecido'))}
+ finally{if(button){button.disabled=false;button.textContent='Salvar'}}
+}
+function filteredProductsCount(){return allProducts.length}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+$('forgotBtn').addEventListener('click',async()=>{const btn=$('forgotBtn');const msg=$('resetMessage');const email=$('email').value.trim();msg.style.color='#6b7280';msg.textContent='';if(!email){msg.textContent='Informe seu e-mail acima.';return}btn.disabled=true;btn.textContent='Enviando...';msg.textContent='Solicitando recuperação de senha...';try{const {data,error}=await db.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});if(error){msg.style.color='#b42318';msg.textContent='Erro do Supabase: '+error.message;console.error('Password recovery error',error)}else{msg.style.color='#18794e';msg.textContent='Solicitação enviada. Verifique a caixa de entrada e o spam. Se não chegar em alguns minutos, o envio de e-mails do Supabase pode precisar de configuração.';console.log('Password recovery request accepted',data)}}catch(err){msg.style.color='#b42318';msg.textContent='Falha de conexão ao solicitar a recuperação. Verifique a internet e tente novamente.';console.error(err)}finally{btn.disabled=false;btn.textContent='Esqueci minha senha'}});
+function showRecoveryForm(){ $('login').classList.remove('hidden'); $('dashboard').classList.add('hidden'); $('newPasswordForm').classList.remove('hidden'); $('loginForm').classList.add('hidden'); $('forgotBtn').classList.add('hidden'); $('resetMessage').style.color='#18794e'; $('resetMessage').textContent='Link de recuperação reconhecido. Defina sua nova senha abaixo.'; }
+db.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY'){showRecoveryForm();}});
+(async()=>{
+  // Supabase pode devolver a recuperação por hash (implicit) ou por ?code= (PKCE).
+  const hash = new URLSearchParams(location.hash.replace(/^#/,'')); 
+  const params = new URLSearchParams(location.search);
+  const recoveryHash = hash.get('type')==='recovery' && (hash.has('access_token') || hash.has('error_code'));
+  const recoveryQuery = params.has('code') || params.get('type')==='recovery';
+  const recoveryAttempt = recoveryHash || recoveryQuery;
+  if(recoveryAttempt) showRecoveryForm();
+  if(hash.has('error_code') || params.has('error_code')) {
+    $('resetMessage').style.color='#b42318';
+    $('resetMessage').textContent='O link de recuperação expirou ou não é válido. Solicite um novo link.';
+  }
+  try { await db.auth.initialize(); } catch (e) { console.error('Auth initialization',e); }
+  const {data:{session}}=await db.auth.getSession();
+  if(recoveryAttempt) showRecoveryForm();
+  else if(session) await showDashboard();
+})();
+$('newPasswordForm').addEventListener('submit',async e=>{e.preventDefault();const password=$('newPassword').value;const {error}=await db.auth.updateUser({password});if(error){$('resetMessage').textContent='Não foi possível atualizar a senha. Tente novamente.';return}$('resetMessage').textContent='Senha atualizada. Agora entre com sua nova senha.';$('newPasswordForm').classList.add('hidden');$('loginForm').classList.remove('hidden');$('forgotBtn').classList.remove('hidden');$('password').value='';});
+$('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('loginError').textContent='';$('loginBtn').disabled=true;try{const {error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;await showDashboard()}catch(err){$('loginError').textContent='Não foi possível entrar. Confira o e-mail e a senha.'}finally{$('loginBtn').disabled=false}});
+async function showDashboard(){const {data:{user}}=await db.auth.getUser();if(!user){$('login').classList.remove('hidden');$('dashboard').classList.add('hidden');$('logout').classList.add('hidden');return}if(user.email.toLowerCase()!=='elielsonjose.santos47@gmail.com'){await db.auth.signOut();$('loginError').textContent='Este usuário não tem autorização administrativa.';return}$('login').classList.add('hidden');$('dashboard').classList.remove('hidden');$('logout').classList.remove('hidden');try{await loadData()}catch(err){$('status').textContent='Erro ao carregar dados. Verifique as permissões do Supabase e tente novamente.';console.error(err)}try{await loadStoreSettings()}catch(err){$('storeCurrentStatus').textContent='Erro ao carregar';$('storeCurrentStatus').className='store-state closed';$('storeSettingsMessage').textContent='Não foi possível carregar a configuração de funcionamento. Verifique a permissão de acesso.';console.error(err)}}
+const dashboardPasswordForm = $('dashboardPasswordForm');
+if (dashboardPasswordForm) dashboardPasswordForm.addEventListener('submit',async e=>{e.preventDefault();const input=$('dashboardNewPassword');const msg=$('dashboardPasswordMessage');const password=input.value;if(password.length<8){msg.textContent='Use pelo menos 8 caracteres.';return}const {error}=await db.auth.updateUser({password});if(error){msg.style.color='#b42318';msg.textContent='Não foi possível salvar a senha: '+error.message;return}msg.style.color='#18794e';msg.textContent='Senha cadastrada com sucesso. Use essa senha nos próximos acessos.';input.value='';});
+$('storeSettingsForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const payload={manual_mode:$('storeManualMode').value,closed_message:$('storeClosedMessage').value.trim()||'No momento, não estamos recebendo pedidos.',weekly_schedule:{}};
+ for(const day of STORE_DAYS){
+  const enabled=$('storeScheduleRows').querySelector('[data-store-enabled="'+day.id+'"]').checked;
+  const open=$('storeScheduleRows').querySelector('[data-store-open="'+day.id+'"]').value;
+  const close=$('storeScheduleRows').querySelector('[data-store-close="'+day.id+'"]').value;
+  if(enabled&&(!open||!close||open===close)){
+   $('storeSettingsMessage').textContent='Confira '+day.name+': informe horários válidos e diferentes para abertura e fechamento.';
+   return;
+  }
+  payload.weekly_schedule[String(day.id)]={enabled,open:open||'19:00',close:close||'23:00'};
+ }
+ $('storeSave').disabled=true;$('storeSettingsMessage').textContent='Salvando funcionamento...';
+ try{
+  const {error}=await db.from('store_settings').update({...payload,updated_at:new Date().toISOString()}).eq('id',1);
+  if(error)throw error;
+  await loadStoreSettings();
+  $('storeSettingsMessage').textContent='Funcionamento atualizado. O site será atualizado automaticamente em até 1 minuto.';
+ }catch(err){
+  $('storeSettingsMessage').textContent='Não foi possível salvar. Confira sua conexão e suas permissões.';
+  console.error('Erro ao salvar funcionamento da loja:',err);
+ }finally{$('storeSave').disabled=false}
+});
+$('storeManualMode').addEventListener('change',()=>{if(currentStoreSettings)renderStoreCurrentStatus({...currentStoreSettings,manual_mode:$('storeManualMode').value})});
+$('apply').addEventListener('click',applyFilters);
+['orderSearch','orderStatusFilter','orderTypeFilter','orderPaymentFilter','orderFrom','orderTo'].forEach(id=>$(id).addEventListener(id==='orderSearch'?'input':'change',renderOrders));
+$('clearOrderFilters').addEventListener('click',()=>{['orderSearch','orderStatusFilter','orderTypeFilter','orderFrom','orderTo'].forEach(id=>$(id).value='');renderOrders()});
+$('ordersList').addEventListener('click',e=>{const detail=e.target.closest('[data-detail]');const save=e.target.closest('[data-save]');if(detail)showOrderDetails(detail.dataset.detail);if(save)saveOrderStatus(save.dataset.save)});
+$('orderDetails').addEventListener('change',e=>{if(e.target.id==='refundModeInput')$('refundAmountWrap').style.display=e.target.value==='partial'?'block':'none';if(e.target.id==='paymentStatusInput')$('refundControls').style.display=e.target.value==='refunded'?'block':'none'});
+$('orderDetails').addEventListener('click',e=>{const save=e.target.closest('[data-payment-save]');if(save)saveOrderPayment(save.dataset.paymentSave)});
+$('logout').addEventListener('click',async()=>{await db.auth.signOut();location.reload()});
+$('export').addEventListener('click',()=>{
+ if(!window.XLSX){alert('Biblioteca Excel indisponível.');return}
+ const orderNumbers=new Map(allOrders.map(x=>[x.id,formatOrderNumber(x)]));
+ const cancelledOrders=allOrders.filter(x=>isCancelled(x.status)&&(!$('from').value||new Date(x.created_at)>=new Date($('from').value+'T00:00:00-03:00'))&&(!$('to').value||new Date(x.created_at)<=new Date($('to').value+'T23:59:59.999-03:00')));
+ const validOrders=filteredOrders.map(x=>({Pedido:formatOrderNumber(x),Data:new Date(x.created_at).toLocaleString('pt-BR'),Cliente:x.customer_name||'',Telefone:x.customer_phone||'',Modalidade:x.fulfillment_type==='delivery'?'Entrega':x.fulfillment_type==='pickup'?'Retirada':x.fulfillment_type||'',Status:x.status||'',Pagamento:paymentStatusLabel(x.payment_status),Forma_pagamento:paymentMethodLabel(x.payment_method),Valor_estornado:Number(x.refunded_amount||0),Data_pagamento:x.paid_at?new Date(x.paid_at).toLocaleString('pt-BR'):'',Subtotal:Number(x.subtotal||0),Taxa_entrega:Number(x.delivery_fee||0),Total:Number(x.total??(Number(x.subtotal||0)+Number(x.delivery_fee||0))),Endereco:x.delivery_address||'',Observacoes:x.notes||''}));
+ const cancelled=cancelledOrders.map(x=>({Pedido:formatOrderNumber(x),Data:new Date(x.created_at).toLocaleString('pt-BR'),Cliente:x.customer_name||'',Telefone:x.customer_phone||'',Modalidade:x.fulfillment_type==='delivery'?'Entrega':x.fulfillment_type==='pickup'?'Retirada':x.fulfillment_type||'',Status:x.status||'Cancelado',Subtotal:Number(x.subtotal||0),Taxa_entrega:Number(x.delivery_fee||0),Total:Number(x.total??(Number(x.subtotal||0)+Number(x.delivery_fee||0)))}));
+ const items=filteredItems.map(x=>({Pedido:orderNumbers.get(x.order_id)||'',Produto:x.product_name||'',Quantidade:Number(x.quantity||0),Preco_unitario:Number(x.unit_price||0),Total:Number(x.line_total??(Number(x.quantity||0)*Number(x.unit_price||0)))}));
+ const validRevenue=filteredOrders.reduce((s,x)=>s+Number(x.total??(Number(x.subtotal||0)+Number(x.delivery_fee||0))),0);
+ const productsRevenue=filteredOrders.reduce((s,x)=>s+Number(x.subtotal||0),0);
+ const deliveryRevenue=filteredOrders.reduce((s,x)=>s+Number(x.delivery_fee||0),0);
+ const cancelledRevenue=cancelledOrders.reduce((s,x)=>s+Number(x.total??(Number(x.subtotal||0)+Number(x.delivery_fee||0))),0);
+ const received=filteredOrders.filter(x=>x.payment_status==='paid').reduce((s,x)=>s+Number(x.total||0),0),pendingPayments=filteredOrders.filter(x=>x.payment_status==='pending').reduce((s,x)=>s+Number(x.total||0),0),refundedPayments=filteredOrders.filter(x=>x.payment_status==='refunded').reduce((s,x)=>s+Number(x.refunded_amount||0),0),unrecordedCount=filteredOrders.filter(x=>!x.payment_status||x.payment_status==='unrecorded').length;
+ const summary=[
+  {Indicador:'Período inicial',Valor:$('from').value||'Sem limite inicial'},
+  {Indicador:'Período final',Valor:$('to').value||'Sem limite final'},
+  {Indicador:'Pedidos válidos',Valor:filteredOrders.length},
+  {Indicador:'Pedidos cancelados',Valor:cancelledOrders.length},
+  {Indicador:'Venda de produtos (válidos)',Valor:productsRevenue},
+  {Indicador:'Taxas de entrega (válidos)',Valor:deliveryRevenue},
+  {Indicador:'Faturamento total válido',Valor:validRevenue},{Indicador:'Valor efetivamente recebido',Valor:received},{Indicador:'Pagamentos pendentes',Valor:pendingPayments},{Indicador:'Pagamentos estornados',Valor:refundedPayments},{Indicador:'Pedidos sem conferência de pagamento',Valor:unrecordedCount},
+  {Indicador:'Valor de pedidos cancelados (separado)',Valor:cancelledRevenue},
+  {Indicador:'Unidades vendidas',Valor:filteredItems.reduce((s,x)=>s+Number(x.quantity||0),0)},
+  {Indicador:'Ticket médio dos pedidos válidos',Valor:filteredOrders.length?validRevenue/filteredOrders.length:0},
+  {Indicador:'Observação',Valor:'Faturamento não representa lucro nem confirmação de pagamento.'}
+ ];
+ const wb=XLSX.utils.book_new();
+ const addSheet=(name,rows,headers)=>{const ws=XLSX.utils.json_to_sheet(rows,{header:headers});ws['!cols']=headers.map(h=>({wch:Math.min(34,Math.max(14,h.length+3))}));XLSX.utils.book_append_sheet(wb,ws,name)};
+ addSheet('Resumo financeiro',summary,['Indicador','Valor']);
+ addSheet('Pedidos validos',validOrders,['Pedido','Data','Cliente','Telefone','Modalidade','Status','Pagamento','Forma_pagamento','Valor_estornado','Data_pagamento','Subtotal','Taxa_entrega','Total','Endereco','Observacoes']);
+ addSheet('Pedidos cancelados',cancelled,['Pedido','Data','Cliente','Telefone','Modalidade','Status','Subtotal','Taxa_entrega','Total']);
+ addSheet('Itens vendidos',items,['Pedido','Produto','Quantidade','Preco_unitario','Total']);
+ const datePart= new Date().toISOString().slice(0,10);
+ XLSX.writeFile(wb,'lanches-bem-relatorio-'+datePart+'.xlsx');
+});
+
+
+$('refreshPrintJobs').addEventListener('click',()=>refreshPrintJobs(false));
+let dashboardRefreshInProgress=false;
+async function refreshDashboardData(){
+ if(dashboardRefreshInProgress||$('dashboard').classList.contains('hidden')||$('mainDashboardView').classList.contains('hidden'))return;
+ dashboardRefreshInProgress=true;
+ try{
+  await loadData();
+  if(selectedOrderDetailsId)showOrderDetails(selectedOrderDetailsId);
+  $('autoRefreshNote').textContent='Pedidos e indicadores atualizados automaticamente às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',second:'2-digit'})+'.';
+ }catch(err){
+  console.error('Falha na atualização automática do painel:',err);
+  $('autoRefreshNote').textContent='Não foi possível atualizar automaticamente. O painel tentará novamente em 30 segundos.';
+ }finally{dashboardRefreshInProgress=false}
+}
+setInterval(refreshDashboardData,30000);
+setInterval(()=>{if(!$('dashboard').classList.contains('hidden')&&!$('mainDashboardView').classList.contains('hidden'))refreshPrintJobs(true)},15000);
+
+let allExpenses=[];
+function expenseRange(){const from=$('expenseFrom').value,to=$('expenseTo').value,cat=$('expenseCategoryFilter').value;return allExpenses.filter(x=>(!from||x.expense_date>=from)&&(!to||x.expense_date<=to)&&(!cat||x.category===cat))}
+function renderExpenses(){const rows=expenseRange();const from=$('expenseFrom').value,to=$('expenseTo').value;const periodExpenses=allExpenses.filter(x=>(!from||x.expense_date>=from)&&(!to||x.expense_date<=to));const periodOrders=allOrders.filter(o=>!isCancelled(o.status)&&(!from||o.created_at.slice(0,10)>=from)&&(!to||o.created_at.slice(0,10)<=to));const revenue=periodOrders.reduce((sum,o)=>sum+Number(o.total??(Number(o.subtotal||0)+Number(o.delivery_fee||0))),0);const total=periodExpenses.reduce((sum,x)=>sum+Number(x.amount||0),0);$('expenseRevenue').textContent=brl(revenue);$('expenseTotal').textContent=brl(total);$('expenseResult').textContent=brl(revenue-total);$('expenseCount').textContent=periodExpenses.length;$('expensesList').innerHTML=rows.map(x=>'<tr><td>'+new Date(x.expense_date+'T12:00:00').toLocaleDateString('pt-BR')+'</td><td>'+esc(x.description)+'</td><td>'+esc(x.category)+'</td><td>'+(x.expense_type==='fixed'?'Fixa':'Variável')+'</td><td class="num">'+brl(x.amount)+'</td><td><div class="actions"><button type="button" class="secondary" data-expense-edit="'+x.id+'">Editar</button><button type="button" style="background:#a52a2a" data-expense-delete="'+x.id+'">Excluir</button></div></td></tr>').join('')||'<tr><td colspan="6" class="empty">Nenhuma despesa neste período.</td></tr>'}
+async function loadExpenses(){const {data,error}=await db.from('expenses').select('id,expense_date,description,category,expense_type,amount,notes,created_at').order('expense_date',{ascending:false});if(error)throw error;allExpenses=data||[];renderExpenses()}
+function resetExpenseForm(){ $('expenseForm').reset();$('expenseId').value='';$('expenseDate').value=new Date().toLocaleDateString('en-CA');$('expenseFormTitle').textContent='Registrar despesa';$('expenseSave').textContent='Salvar despesa';$('expenseCancelEdit').classList.add('hidden')}
+$('expensesOpen').addEventListener('click',async()=>{ $('mainDashboardView').classList.add('hidden');$('expensesView').classList.remove('hidden');$('expenseMessage').textContent='';try{await loadExpenses()}catch(err){$('expenseMessage').textContent='Não foi possível carregar as despesas. Verifique as permissões.';console.error(err)}});
+$('expensesBack').addEventListener('click',()=>{$('expensesView').classList.add('hidden');$('mainDashboardView').classList.remove('hidden')});
+$('expenseForm').addEventListener('submit',async e=>{e.preventDefault();const id=$('expenseId').value;const payload={expense_date:$('expenseDate').value,description:$('expenseDescription').value.trim(),category:$('expenseCategory').value,expense_type:$('expenseType').value,amount:Number($('expenseAmount').value),notes:$('expenseNotes').value.trim()||null};if(!payload.expense_date||!payload.description||!payload.category||!Number.isFinite(payload.amount)||payload.amount<=0){$('expenseMessage').textContent='Confira os campos e informe um valor maior que zero.';return} $('expenseSave').disabled=true;try{let q;if(id)q=await db.from('expenses').update(payload).eq('id',id);else{const {data:{user}}=await db.auth.getUser();q=await db.from('expenses').insert({...payload,created_by:user?.id||null})}if(q.error)throw q.error;$('expenseMessage').textContent=id?'Despesa atualizada.':'Despesa cadastrada.';resetExpenseForm();await loadExpenses()}catch(err){$('expenseMessage').textContent='Não foi possível salvar a despesa. '+(err.message||'');console.error(err)}finally{$('expenseSave').disabled=false}});
+$('expenseCancelEdit').addEventListener('click',resetExpenseForm);
+$('expensesList').addEventListener('click',async e=>{const edit=e.target.closest('[data-expense-edit]'),del=e.target.closest('[data-expense-delete]');if(edit){const x=allExpenses.find(v=>v.id===edit.dataset.expenseEdit);if(!x)return;$('expenseId').value=x.id;$('expenseDate').value=x.expense_date;$('expenseDescription').value=x.description;$('expenseCategory').value=x.category;$('expenseType').value=x.expense_type;$('expenseAmount').value=x.amount;$('expenseNotes').value=x.notes||'';$('expenseFormTitle').textContent='Editar despesa';$('expenseSave').textContent='Salvar alterações';$('expenseCancelEdit').classList.remove('hidden');window.scrollTo({top:0,behavior:'smooth'})}if(del){const x=allExpenses.find(v=>v.id===del.dataset.expenseDelete);if(!x||!confirm('Excluir a despesa "'+x.description+'"?'))return;const {error}=await db.from('expenses').delete().eq('id',x.id);if(error){$('expenseMessage').textContent='Não foi possível excluir a despesa.';console.error(error)}else{$('expenseMessage').textContent='Despesa excluída.';await loadExpenses()}}});
+$('expenseFilter').addEventListener('click',renderExpenses);
+$('expenseExport').addEventListener('click',()=>{if(!window.XLSX){alert('Biblioteca Excel indisponível.');return}const rows=expenseRange().map(x=>({Data:x.expense_date,Descricao:x.description,Categoria:x.category,Tipo:x.expense_type==='fixed'?'Fixa':'Variável',Valor:Number(x.amount),Observacoes:x.notes||''}));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'Despesas');XLSX.writeFile(wb,'lanches-bem-despesas-'+new Date().toISOString().slice(0,10)+'.xlsx')});
+
+</script></body></html>

@@ -1,0 +1,11 @@
+node_modules/
+.env
+.env.*
+!.env.example
+logs/
+tmp/
+preview/
+*.pdf
+*.log
+worker.lock
+npm-debug.log*
