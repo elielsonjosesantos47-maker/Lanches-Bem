@@ -53,12 +53,28 @@ function render(){
 function filteredProductsCount(){return allProducts.length}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 $('forgotBtn').addEventListener('click',async()=>{const btn=$('forgotBtn');const msg=$('resetMessage');const email=$('email').value.trim();msg.style.color='#6b7280';msg.textContent='';if(!email){msg.textContent='Informe seu e-mail acima.';return}btn.disabled=true;btn.textContent='Enviando...';msg.textContent='Solicitando recuperação de senha...';try{const {data,error}=await db.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});if(error){msg.style.color='#b42318';msg.textContent='Erro do Supabase: '+error.message;console.error('Password recovery error',error)}else{msg.style.color='#18794e';msg.textContent='Solicitação enviada. Verifique a caixa de entrada e o spam. Se não chegar em alguns minutos, o envio de e-mails do Supabase pode precisar de configuração.';console.log('Password recovery request accepted',data)}}catch(err){msg.style.color='#b42318';msg.textContent='Falha de conexão ao solicitar a recuperação. Verifique a internet e tente novamente.';console.error(err)}finally{btn.disabled=false;btn.textContent='Esqueci minha senha'}});
-db.auth.onAuthStateChange((event)=>{if(event==='PASSWORD_RECOVERY'){ $('login').classList.remove('hidden'); $('newPasswordForm').classList.remove('hidden'); $('loginForm').classList.add('hidden'); $('forgotBtn').classList.add('hidden'); $('resetMessage').textContent='Defina uma nova senha para sua conta.'; }});
+function showRecoveryForm(){ $('login').classList.remove('hidden'); $('dashboard').classList.add('hidden'); $('newPasswordForm').classList.remove('hidden'); $('loginForm').classList.add('hidden'); $('forgotBtn').classList.add('hidden'); $('resetMessage').style.color='#18794e'; $('resetMessage').textContent='Link de recuperação reconhecido. Defina sua nova senha abaixo.'; }
+db.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY'){showRecoveryForm();}});
+(async()=>{
+  // Fallback for recovery links that arrive with the implicit-flow hash.
+  const hash = new URLSearchParams(location.hash.replace(/^#/,''));
+  const recoveryHash = hash.get('type')==='recovery' && (hash.has('access_token') || hash.has('error_code'));
+  if(recoveryHash) {
+    showRecoveryForm();
+    if(hash.has('error_code')) {
+      $('resetMessage').style.color='#b42318';
+      $('resetMessage').textContent='O link de recuperação expirou ou não é válido. Solicite um novo link.';
+    }
+  }
+  const {data:{session}}=await db.auth.getSession();
+  if(session && recoveryHash) showRecoveryForm();
+  else if(session) await showDashboard();
+})();
 $('newPasswordForm').addEventListener('submit',async e=>{e.preventDefault();const password=$('newPassword').value;const {error}=await db.auth.updateUser({password});if(error){$('resetMessage').textContent='Não foi possível atualizar a senha. Tente novamente.';return}$('resetMessage').textContent='Senha atualizada. Agora entre com sua nova senha.';$('newPasswordForm').classList.add('hidden');$('loginForm').classList.remove('hidden');$('forgotBtn').classList.remove('hidden');$('password').value='';});
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('loginError').textContent='';$('loginBtn').disabled=true;try{const {error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;await showDashboard()}catch(err){$('loginError').textContent='Não foi possível entrar. Confira o e-mail e a senha.'}finally{$('loginBtn').disabled=false}});
 async function showDashboard(){const {data:{user}}=await db.auth.getUser();if(!user){$('login').classList.remove('hidden');$('dashboard').classList.add('hidden');$('logout').classList.add('hidden');return}if(user.email.toLowerCase()!=='elielsonjose.santos47@gmail.com'){await db.auth.signOut();$('loginError').textContent='Este usuário não tem autorização administrativa.';return}$('login').classList.add('hidden');$('dashboard').classList.remove('hidden');$('logout').classList.remove('hidden');try{await loadData()}catch(err){$('status').textContent='Erro ao carregar dados. Verifique as permissões do Supabase e tente novamente.';console.error(err)}}
 $('apply').addEventListener('click',applyFilters);
 $('logout').addEventListener('click',async()=>{await db.auth.signOut();location.reload()});
 $('export').addEventListener('click',()=>{if(!window.XLSX){alert('Biblioteca Excel indisponível.');return}const orders=filteredOrders.map(x=>({Pedido:x.id,Data:new Date(x.created_at).toLocaleString('pt-BR'),Status:x.status,Subtotal:Number(x.subtotal||0),Total:Number(x.total||0)}));const items=filteredItems.map(x=>({Pedido:x.order_id,Produto:x.product_name,Quantidade:Number(x.quantity),Preço_unitário:Number(x.unit_price),Total:Number(x.line_total||0)}));const ranking=[...allProducts.map(p=>({Produto:p.name,Quantidade:0,Faturamento:0}))];const idx=new Map(ranking.map(x=>[x.Produto,x]));filteredItems.forEach(x=>{const r=idx.get(x.product_name);if(r){r.Quantidade+=Number(x.quantity||0);r.Faturamento+=Number(x.line_total||0)}});const wb=XLSX.utils.book_new();for(const [name,data] of [['Resumo',orders],['Itens vendidos',items],['Ranking',ranking]])XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(data),name);XLSX.writeFile(wb,'lanches-bem-vendas.xlsx')});
-(async()=>{const {data:{session}}=await db.auth.getSession();if(session)await showDashboard()})();
+
 </script></body></html>
