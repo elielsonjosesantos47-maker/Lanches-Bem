@@ -454,7 +454,7 @@ $('export').addEventListener('click',()=>{
 $('refreshPrintJobs').addEventListener('click',()=>refreshPrintJobs(false));
 let dashboardRefreshInProgress=false;
 async function refreshDashboardData(){
- if(dashboardRefreshInProgress||$('dashboard').classList.contains('hidden')||$('mainDashboardView').classList.contains('hidden'))return;
+ if(document.visibilityState==='hidden'||dashboardRefreshInProgress||$('dashboard').classList.contains('hidden')||$('mainDashboardView').classList.contains('hidden'))return;
  dashboardRefreshInProgress=true;
  try{
   const fullSyncDue=!lastFullDataSyncAt||Date.now()-lastFullDataSyncAt>=FULL_SYNC_INTERVAL_MS;
@@ -478,7 +478,12 @@ async function refreshDashboardData(){
  }finally{dashboardRefreshInProgress=false}
 }
 setInterval(refreshDashboardData,30000);
-setInterval(()=>{if(!$('dashboard').classList.contains('hidden')&&!$('mainDashboardView').classList.contains('hidden'))refreshPrintJobs(true)},15000);
+setInterval(()=>{if(document.visibilityState!=='hidden'&&!$('dashboard').classList.contains('hidden')&&!$('mainDashboardView').classList.contains('hidden'))refreshPrintJobs(true)},15000);
+document.addEventListener('visibilitychange',()=>{
+ if(document.visibilityState!=='visible')return;
+ refreshDashboardData();
+ if(!$('dashboard').classList.contains('hidden')&&!$('mainDashboardView').classList.contains('hidden'))refreshPrintJobs(true);
+});
 
 let allExpenses=[];
 function expenseRange(){const from=$('expenseFrom').value,to=$('expenseTo').value,cat=$('expenseCategoryFilter').value;return allExpenses.filter(x=>(!from||x.expense_date>=from)&&(!to||x.expense_date<=to)&&(!cat||x.category===cat))}
