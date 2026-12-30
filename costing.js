@@ -210,7 +210,7 @@ function costingRenderSales() {
   ).join('') || '<tr><td colspan="5" class="empty">Nenhum item vendido no período escolhido.</td></tr>';
   $c('costSalesMessage').textContent = incomplete
     ? 'Há produtos vendidos sem ficha técnica completa ou sem rateio fixo configurado. O resultado total aparece como parcial; complete os cadastros para calcular.'
-    : 'Estimativa calculada com as fichas atuais. Não inclui taxa de entrega como receita de produto nem despesas fixas já rateadas em duplicidade.';
+    : 'Estimativa calculada com as fichas e os parâmetros atuais. O rateio fixo usa as despesas do mês atual, mesmo ao consultar vendas anteriores. A taxa média é aplicada sobre o faturamento de produtos; não inclui a taxa de entrega como receita.';
 }
 async function costingLoad() {
   costingSetMessage('Carregando insumos, receitas, produtos e parâmetros...');
@@ -276,6 +276,16 @@ $c('costItemForm').addEventListener('submit', async event => {
   };
   if (!payload.name || !Number.isFinite(payload.package_quantity) || payload.package_quantity <= 0 || !Number.isFinite(payload.package_cost) || payload.package_cost < 0) {
     $c('costItemMessage').textContent = 'Confira o nome, a quantidade e o preço da embalagem.';
+    return;
+  }
+  if (!payload.name || !Number.isFinite(payload.package_quantity) || payload.package_quantity <= 0 || !Number.isFinite(payload.package_cost) || payload.package_cost < 0) {
+    $c('costItemMessage').textContent = 'Confira o nome, a quantidade e o preço da embalagem.';
+    return;
+  }
+  const existingItem = id ? costingState.items.find(item => item.id === id) : null;
+  const itemHasRecipe = id && costingState.recipes.some(row => row.cost_item_id === id);
+  if (existingItem && itemHasRecipe && existingItem.unit !== payload.unit) {
+    $c('costItemMessage').textContent = 'A unidade-base não pode ser alterada porque este insumo já está em fichas técnicas. Cadastre um novo insumo com a unidade correta.';
     return;
   }
   $c('costItemSave').disabled = true;
