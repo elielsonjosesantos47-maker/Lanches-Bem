@@ -779,7 +779,6 @@ async function carregarProdutosSupabase() {
         })).map(produto => ({
           ...produto,
           preco: calcularPrecoPromocional(produto.precoOriginal, produto.promocao)
-        }))
         }));
 
         criarCategorias();
