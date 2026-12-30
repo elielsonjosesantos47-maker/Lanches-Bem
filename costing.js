@@ -213,6 +213,76 @@ function costingRenderSales() {
     ? 'Há produtos vendidos sem ficha técnica completa ou sem rateio fixo configurado. O resultado total aparece como parcial; complete os cadastros para calcular.'
     : 'Estimativa calculada com as fichas e os parâmetros atuais. O rateio fixo usa as despesas do mês atual, mesmo ao consultar vendas anteriores. A taxa média é aplicada sobre o faturamento de produtos; não inclui a taxa de entrega como receita.';
 }
+function costingPeriodProfitEstimate(from, to) {
+  if (!costingState.settings) return { ready: false, complete: false, message: 'Dados de custos ainda não foram carregados.' };
+  const validOrders = allOrders.filter(order => {
+    const orderDate = order.business_date || String(order.created_at || '').slice(0, 10);
+    return !isCancelled(order.status) && (!from || orderDate >= from) && (!to || orderDate <= to);
+  });
+  const orderById = new Map(validOrders.map(order => [order.id, order]));
+  const refundsByOrder = new Map();
+  (allRefunds || []).forEach(row => refundsByOrder.set(row.order_id, (refundsByOrder.get(row.order_id) || 0) + costingNumber(row.amount)));
+  const grouped = new Map();
+  for (const item of allItems) {
+    const order = orderById.get(item.order_id);
+    if (!order) continue;
+    const key = item.product_id || ('name:' + item.product_name);
+    const quantity = costingNumber(item.quantity);
+    const grossLine = costingNumber(item.line_total ?? (quantity * costingNumber(item.unit_price)));
+    const orderTotal = costingNumber(order.total ?? (costingNumber(order.subtotal) + costingNumber(order.delivery_fee)));
+    const refund = Math.max(costingNumber(order.refunded_amount), refundsByOrder.get(order.id) || 0);
+    const refundRatio = orderTotal > 0 ? Math.min(1, refund / orderTotal) : 0;
+    const row = grouped.get(key) || { productId: item.product_id, name: item.product_name || 'Produto sem nome', units: 0, revenue: 0 };
+    row.units += quantity;
+    // Refunds are allocated proportionally to product revenue because the ledger does not identify a specific returned item.
+    row.revenue += grossLine * (1 - refundRatio);
+    grouped.set(key, row);
+  }
+  const fixed = costingFixedAllocation();
+  const feeRate = costingRates().fees;
+  const missingProducts = [];
+  let totalRevenue = 0, totalCost = 0, totalUnits = 0;
+  for (const row of grouped.values()) {
+    totalRevenue += row.revenue;
+    totalUnits += row.units;
+    const product = costingState.products.find(candidate => candidate.id === row.productId);
+    const direct = product ? costingDirectCost(product.id) : null;
+    if (direct === null) {
+      missingProducts.push(row.name);
+      continue;
+    }
+    if (fixed !== null) totalCost += row.units * (direct + fixed);
+    totalCost += row.revenue * feeRate;
+  }
+  const complete = missingProducts.length === 0 && fixed !== null;
+  if (!complete) {
+    const reasons = [];
+    if (missingProducts.length) reasons.push(missingProducts.length + ' produto(s) vendido(s) sem ficha técnica completa');
+    if (fixed === null) reasons.push('informe as unidades previstas por mês para ratear as despesas fixas');
+    return { ready: true, complete: false, message: reasons.join(' • '), missingProducts, units: totalUnits, revenue: totalRevenue };
+  }
+  return { ready: true, complete: true, profit: totalRevenue - totalCost, revenue: totalRevenue, cost: totalCost, units: totalUnits };
+}
+window.updateCostingProfitMetric = function () {
+  const value = $c('financeProfitEstimate');
+  const status = $c('financeProfitStatus');
+  if (!value || !status) return;
+  const estimate = costingPeriodProfitEstimate($c('from')?.value || null, $c('to')?.value || null);
+  if (!estimate.ready) {
+    value.textContent = '—';
+    status.textContent = estimate.message;
+    return;
+  }
+  if (!estimate.complete) {
+    value.textContent = 'Incompleto';
+    status.textContent = estimate.message + '. Complete a ficha técnica e o rateio para liberar o cálculo.';
+    return;
+  }
+  value.textContent = costingMoney(estimate.profit);
+  status.textContent = 'Estimativa sobre produtos vendidos, já considerando estornos proporcionais. Usa custos e taxas atuais; não é lucro contábil.';
+};
+window.reloadCostingFinancialData = () => costingLoad();
+
 async function costingLoad() {
   costingSetMessage('Carregando insumos, receitas, produtos e parâmetros...');
   const month = costingMonthRange();
@@ -243,6 +313,7 @@ async function costingLoad() {
   costingRenderRecipe();
   costingRenderPricing();
   costingRenderSales();
+  window.updateCostingProfitMetric?.();
   costingSetMessage('Dados atualizados. Despesas fixas consideradas: ' + costingMoney(costingState.fixedExpenseTotal) + ' no mês atual.');
 }
 $c('costingOpen').addEventListener('click', async () => {
@@ -399,5 +470,21 @@ $c('costingExport').addEventListener('click', () => {
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(pricingRows), 'Precificacao');
   XLSX.writeFile(wb, 'lanches-bem-custos-' + costingLocalDate(new Date()) + '.xlsx');
 });
+
+
+let costingDashboardAutoLoadStarted = false;
+async function costingLoadDashboardData() {
+  if (costingDashboardAutoLoadStarted) return;
+  costingDashboardAutoLoadStarted = true;
+  try { await costingLoad(); }
+  catch (error) {
+    console.error('Não foi possível carregar a estimativa de lucro no resumo:', error);
+    const value = $c('financeProfitEstimate'), status = $c('financeProfitStatus');
+    if (value) value.textContent = 'Indisponível';
+    if (status) status.textContent = 'Não foi possível consultar os custos. Abra Ficha técnica e custos para verificar.';
+  }
+}
+window.addEventListener('lanches-bem-dashboard-ready', costingLoadDashboardData);
+if (!$c('dashboard').classList.contains('hidden')) costingLoadDashboardData();
 
 })();
