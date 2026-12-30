@@ -743,6 +743,14 @@
       return base;
     }
 
+    function promocaoValidaParaPreco(precoOriginal, promocao) {
+      if (!promocao) return false;
+      const valor = Number(promocao.discount_value);
+      if (promocao.discount_type === 'percentage') return valor > 0 && valor < 100;
+      if (promocao.discount_type === 'fixed_price') return valor > 0 && valor < Number(precoOriginal);
+      return false;
+    }
+
     function rotuloPromocao(promocao) {
       if (!promocao) return '';
       if (promocao.kind === 'flash') return 'PROMOÇÃO RELÂMPAGO';
@@ -772,7 +780,8 @@ async function carregarProdutosSupabase() {
           promocao: (item.product_promotions || []).find(promo =>
             promo.is_active !== false &&
             new Date(promo.starts_at).getTime() <= Date.now() &&
-            new Date(promo.ends_at).getTime() > Date.now()
+            new Date(promo.ends_at).getTime() > Date.now() &&
+            promocaoValidaParaPreco(item.price, promo)
           ) || null,
           available: item.available === true,
           image_url: item.image_url || null
@@ -781,6 +790,14 @@ async function carregarProdutosSupabase() {
           preco: calcularPrecoPromocional(produto.precoOriginal, produto.promocao)
         }));
 
+        for (const item of carrinho) {
+          const latest = produtos.find(produto => produto.id === item.id);
+          if (!latest) continue;
+          item.nome = latest.nome;
+          item.precoOriginal = latest.precoOriginal;
+          item.promocao = latest.promocao;
+          item.preco = latest.preco;
+        }
         criarCategorias();
         renderizarProdutos();
         atualizarCarrinho();
@@ -1142,7 +1159,8 @@ async function carregarProdutosSupabase() {
         const promocao = (latest.product_promotions || []).find(promo =>
           promo.is_active !== false &&
           new Date(promo.starts_at).getTime() <= Date.now() &&
-          new Date(promo.ends_at).getTime() > Date.now()
+          new Date(promo.ends_at).getTime() > Date.now() &&
+          promocaoValidaParaPreco(latest.price, promo)
         ) || null;
         item.nome = latest.name;
         item.precoOriginal = Number(latest.price);
@@ -1307,6 +1325,9 @@ try {
 
     // Inicialização da página
     carregarProdutosSupabase();
+    setInterval(() => {
+      if (document.visibilityState === 'visible') carregarProdutosSupabase();
+    }, 60000);
     atualizarCamposEntrega();
     atualizarCampoTroco();
     carregarConfiguracaoFuncionamento();
