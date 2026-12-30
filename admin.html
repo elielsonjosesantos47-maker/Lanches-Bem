@@ -228,9 +228,9 @@
   <section id="costingPanelOverview" class="costing-panel">
     <section class="panel">
       <h2>Parâmetros de precificação</h2>
-      <p class="muted">Informe as taxas que incidem sobre a venda e a margem líquida desejada. O volume mensal previsto é usado para ratear as despesas fixas registradas no mês atual.</p>
+      <p class="muted">Informe a taxa média de pagamento, os impostos e a margem líquida desejada. A taxa média será aplicada a todo o faturamento de produtos. O volume mensal previsto é usado para ratear as despesas fixas registradas no mês atual.</p>
       <form id="costingSettingsForm" class="costing-form-grid">
-        <div><label for="costCardFee">Taxas de cartão / pagamento (%)</label><input id="costCardFee" type="number" min="0" max="99.99" step="0.01" value="0" required></div>
+        <div><label for="costCardFee">Taxa média de pagamento sobre vendas (%)</label><input id="costCardFee" type="number" min="0" max="99.99" step="0.01" value="0" required></div>
         <div><label for="costTax">Impostos sobre vendas (%)</label><input id="costTax" type="number" min="0" max="99.99" step="0.01" value="0" required></div>
         <div><label for="costTargetProfit">Margem líquida desejada (%)</label><input id="costTargetProfit" type="number" min="0" max="99.99" step="0.01" value="0" required></div>
         <div><label for="costMonthlyUnits">Unidades previstas por mês</label><input id="costMonthlyUnits" type="number" min="1" step="1" placeholder="Ex.: 500"></div>
