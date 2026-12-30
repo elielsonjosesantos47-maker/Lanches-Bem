@@ -20,14 +20,14 @@
 .store-state.closed{background:#fde8e7;color:#a3211b}
 @media(max-width:600px){.store-controls{grid-template-columns:1fr}}
  .activity-table{min-width:860px}.activity-details summary{cursor:pointer;font-weight:700;color:#4b5563}.activity-details pre{white-space:pre-wrap;word-break:break-word;max-width:420px;max-height:260px;overflow:auto;padding:10px;border-radius:8px;background:#f7f8fa;font:12px/1.45 ui-monospace,SFMono-Regular,Consolas,monospace}
-</style></head>
+.product-editor-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}.product-editor-grid>div{min-width:0}.product-editor-grid .full{grid-column:1/-1}.product-editor-grid input,.product-editor-grid select,.product-editor-grid textarea{width:100%;padding:11px;border:1px solid #d6d9de;border-radius:9px;background:#fff;font:inherit}.product-editor-grid textarea{resize:vertical}.product-image-preview-wrap{display:flex;align-items:center;gap:12px;min-height:90px;margin-top:9px}.product-image-preview{width:112px;height:84px;object-fit:cover;border:1px solid var(--line);border-radius:10px}.products-table{min-width:850px}.product-thumb{width:48px;height:42px;object-fit:cover;border-radius:7px}.product-state{display:inline-block;padding:4px 8px;border-radius:999px;font-size:11px;font-weight:800;background:#e7f6ec;color:#16723a}.product-state.off{background:#fff4db;color:#8a5a00}.product-state.hidden-state{background:#eef0f2;color:#4b5563}@media(max-width:600px){.product-editor-grid{grid-template-columns:1fr}.product-editor-grid .full{grid-column:auto}}</style></head>
 <body>
 <header><div><strong>LANCHES BEM</strong><br><span>PAINEL ADMINISTRATIVO DE VENDAS</span></div><button id="logout" class="secondary hidden">Sair</button></header>
 <main class="wrap">
 <section id="login" class="panel login"><h1>Acesso administrativo</h1><p class="muted">Entre com o e-mail autorizado para consultar as vendas.</p><form id="loginForm"><label for="email">E-mail</label><input id="email" type="email" autocomplete="username" required value="elielsonjose.santos47@gmail.com"><label for="password">Senha</label><input id="password" type="password" autocomplete="current-password" required><p id="loginError" class="error"></p><button id="loginBtn" type="submit">Entrar no painel</button></form><p style="margin:14px 0 0"><button id="forgotBtn" type="button" class="secondary">Esqueci minha senha</button></p><p id="resetMessage" class="status"></p><form id="newPasswordForm" class="hidden"><label for="newPassword">Nova senha</label><input id="newPassword" type="password" minlength="8" autocomplete="new-password" required><button type="submit" style="margin-top:12px">Salvar nova senha</button></form></section>
 <section id="dashboard" class="hidden">
 <div id="mainDashboardView">
-<div class="toolbar"><div><label for="from">De</label><input id="from" type="date"></div><div><label for="to">Até</label><input id="to" type="date"></div><button id="apply">Aplicar período</button><button id="export" class="secondary">Exportar Excel</button><button id="expensesOpen" type="button" class="secondary" style="margin-left:auto;font-size:12px;padding:8px 11px">Área interna</button><button id="activityOpen" type="button" class="secondary" style="font-size:12px;padding:8px 11px">Histórico de atividades</button></div>
+<div class="toolbar"><div><label for="from">De</label><input id="from" type="date"></div><div><label for="to">Até</label><input id="to" type="date"></div><button id="apply">Aplicar período</button><button id="export" class="secondary">Exportar Excel</button><button id="expensesOpen" type="button" class="secondary" style="margin-left:auto;font-size:12px;padding:8px 11px">Área interna</button><button id="activityOpen" type="button" class="secondary" style="font-size:12px;padding:8px 11px">Histórico de atividades</button><button id="productsOpen" type="button" class="secondary" style="font-size:12px;padding:8px 11px">Gerenciar cardápio</button></div>
 <section class="panel" id="storefrontPanel" style="margin:18px 0">
   <div class="toolbar" style="justify-content:space-between;align-items:center">
     <h2 style="margin:0">Funcionamento e pedidos online</h2>
@@ -74,6 +74,44 @@
 <section class="panel"><h2>Vendas recentes</h2><div class="tablewrap"><table><thead><tr><th>Data</th><th>Pedido</th><th>Status</th><th>Pagamento</th><th class="num">Total</th></tr></thead><tbody id="recent"></tbody></table></div></section></div>
 <section class="panel orders-panel"><div class="toolbar" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Gestão de pedidos</h2><button id="refreshPrintJobs" type="button" class="secondary">Atualizar impressão</button></div><p id="printRefreshNote" class="status" aria-live="polite">Situação da impressão carregada junto com os pedidos.</p><p id="printerServiceNote" class="status" aria-live="polite">Estado do agente local: aguardando primeira atualização.</p><p class="muted">Consulte os dados do cliente, acompanhe o andamento e cancele pedidos quando necessário. Pedidos cancelados permanecem no histórico.</p><div class="order-filters"><div><label for="orderSearch">Buscar pedido, cliente ou telefone</label><input id="orderSearch" type="search" placeholder="Ex.: 000085 ou Maria"></div><div><label for="orderStatusFilter">Situação</label><select id="orderStatusFilter"><option value="">Todas</option><option value="received">Recebido</option><option value="preparing">Em preparo</option><option value="ready">Pronto</option><option value="delivered">Entregue</option><option value="cancelled">Cancelado</option></select></div><div><label for="orderTypeFilter">Modalidade</label><select id="orderTypeFilter"><option value="">Todas</option><option value="delivery">Entrega</option><option value="pickup">Retirada</option></select></div><div><label for="orderPaymentFilter">Pagamento</label><select id="orderPaymentFilter"><option value="">Todos</option><option value="unrecorded">Não conferido</option><option value="pending">Pendente</option><option value="paid">Pago</option><option value="refunded">Estornado</option></select></div><div><label for="orderFrom">Data inicial</label><input id="orderFrom" type="date"></div><div><label for="orderTo">Data final</label><input id="orderTo" type="date"></div><button id="clearOrderFilters" type="button" class="secondary">Limpar</button></div><p id="orderFilterSummary" class="status" aria-live="polite"></p><div class="tablewrap"><table class="orders-table"><thead><tr><th>Data</th><th>Pedido</th><th>Cliente</th><th>Status</th><th>Pagamento</th><th>Impressão</th><th class="num">Total</th><th>Ações</th></tr></thead><tbody id="ordersList"></tbody></table></div><div id="orderDetails" class="details hidden"></div></section>
 </div>
+<section id="productsView" class="hidden">
+<div class="toolbar"><button id="productsBack" type="button" class="secondary">← Voltar ao painel</button><span class="muted" style="font-size:13px">GERENCIAMENTO DO CARDÁPIO</span><button id="newProduct" type="button" style="margin-left:auto">+ Novo produto</button></div>
+<section class="panel">
+  <h2 id="productFormTitle">Cadastrar produto</h2>
+  <p class="muted">Cadastre e atualize produtos sem editar o código do site. Produtos ocultos deixam de aparecer no cardápio; produtos esgotados continuam visíveis, mas não podem ser pedidos.</p>
+  <form id="productForm">
+    <input type="hidden" id="productId">
+    <div class="product-editor-grid">
+      <div><label for="productName">Nome do produto</label><input id="productName" maxlength="100" required placeholder="Ex.: X-Bacon Especial"></div>
+      <div><label for="productCategory">Categoria</label><input id="productCategory" list="productCategoryOptions" maxlength="60" required placeholder="Ex.: Burgers"><datalist id="productCategoryOptions"></datalist></div>
+      <div><label for="productPrice">Preço de venda (R$)</label><input id="productPrice" type="number" min="0.01" step="0.01" required placeholder="0,00"></div>
+      <div><label for="productOrder">Ordem de exibição</label><input id="productOrder" type="number" min="0" step="1" value="0"></div>
+      <div class="full"><label for="productDescription">Descrição no cardápio</label><textarea id="productDescription" maxlength="300" rows="2" placeholder="Descrição curta do produto"></textarea></div>
+      <div class="full"><label for="productIngredients">Ingredientes</label><textarea id="productIngredients" maxlength="1000" rows="3" placeholder="Ex.: pão brioche, hambúrguer artesanal, queijo, bacon..."></textarea></div>
+      <div>
+        <label for="productAvailability">Disponibilidade</label>
+        <select id="productAvailability"><option value="true">Disponível</option><option value="false">Esgotado</option></select>
+      </div>
+      <div>
+        <label for="productVisibility">Exibição no cardápio</label>
+        <select id="productVisibility"><option value="true">Visível</option><option value="false">Oculto</option></select>
+      </div>
+      <div class="full">
+        <label for="productImage">Foto do produto (JPG, PNG ou WebP; até 5 MB)</label>
+        <input id="productImage" type="file" accept="image/jpeg,image/png,image/webp">
+        <div class="product-image-preview-wrap"><img id="productImagePreview" class="product-image-preview hidden" alt="Prévia da foto do produto"><span id="productImagePlaceholder" class="muted">Nenhuma foto selecionada.</span></div>
+      </div>
+    </div>
+    <div class="actions" style="margin-top:16px"><button id="productSave" type="submit">Salvar produto</button><button id="productCancel" type="button" class="secondary">Limpar formulário</button></div>
+    <p id="productMessage" class="status" aria-live="polite"></p>
+  </form>
+</section>
+<section class="panel" style="margin-top:16px">
+  <div class="toolbar" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Produtos cadastrados</h2><button id="productsReload" type="button" class="secondary">Atualizar lista</button></div>
+  <p id="productsSummary" class="status">Carregue a lista para consultar os produtos.</p>
+  <div class="tablewrap"><table class="products-table"><thead><tr><th>Foto</th><th>Produto</th><th>Categoria</th><th class="num">Preço</th><th>Disponibilidade</th><th>Exibição</th><th>Ações</th></tr></thead><tbody id="productsList"><tr><td colspan="7" class="empty">Nenhum produto carregado.</td></tr></tbody></table></div>
+</section>
+</section>
 <section id="expensesView" class="hidden">
 <div class="toolbar"><button id="expensesBack" type="button" class="secondary">← Voltar ao painel</button><span class="muted" style="font-size:13px">GESTÃO INTERNA • DESPESAS</span></div>
 <section class="panel"><h2>Controle de despesas</h2><p class="muted">Registre os gastos da lanchonete. Esta área é exibida somente após o login administrativo.</p>
@@ -113,7 +151,8 @@ const SUPABASE_URL='https://tegldlnixhtfacutwupf.supabase.co';
 const SUPABASE_KEY='sb_publishable_mqt1p-fRc84gpdVzsxxt8w_4B-XGf-l';
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id), brl=n=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(Number(n)||0);
-let allOrders=[],allItems=[],allProducts=[],allPrintJobs=[],filteredOrders=[],filteredItems=[],selectedOrderDetailsId=null;let dailySalesChart=null,monthlySalesChart=null,hourlyOrdersChart=null,deliveryNeighborhoodChart=null;
+let allOrders=[],allItems=[],allProducts=[],allPrintJobs=[],filteredOrders=[],filteredItems=[],selectedOrderDetailsId=null;
+let managerProducts=[],productImagePreviewUrl=null;let dailySalesChart=null,monthlySalesChart=null,hourlyOrdersChart=null,deliveryNeighborhoodChart=null;
 const ORDER_SELECT='id,order_number,daily_order_number,business_date,created_at,status,subtotal,total,customer_name,customer_phone,fulfillment_type,delivery_address,notes,delivery_fee,payment_status,payment_method,paid_at,refunded_amount';
 const ITEM_SELECT='id,order_id,product_id,product_name,quantity,unit_price,line_total';
 const ACTIVE_ORDER_STATUSES=['received','preparing','ready'];
@@ -535,6 +574,174 @@ document.addEventListener('visibilitychange',()=>{
  if(!$('dashboard').classList.contains('hidden')&&!$('mainDashboardView').classList.contains('hidden'))refreshPrintJobs(true);
 });
 
+
+
+const PRODUCT_IMAGE_BUCKET='product-images';
+function resetProductForm(){
+ $('productForm').reset();
+ $('productId').value='';
+ $('productOrder').value='0';
+ $('productFormTitle').textContent='Cadastrar produto';
+ $('productSave').textContent='Salvar produto';
+ $('productImage').value='';
+ $('productImagePreview').classList.add('hidden');
+ $('productImagePreview').removeAttribute('src');
+ $('productImagePlaceholder').textContent='Nenhuma foto selecionada.';
+ $('productMessage').textContent='';
+ if(productImagePreviewUrl){URL.revokeObjectURL(productImagePreviewUrl);productImagePreviewUrl=null;}
+}
+function showProductImagePreview(src){
+ const image=$('productImagePreview');
+ if(productImagePreviewUrl){URL.revokeObjectURL(productImagePreviewUrl);productImagePreviewUrl=null;}
+ if(src){
+  image.src=src;image.classList.remove('hidden');$('productImagePlaceholder').classList.add('hidden');
+ }else{
+  image.classList.add('hidden');image.removeAttribute('src');$('productImagePlaceholder').classList.remove('hidden');
+  $('productImagePlaceholder').textContent='Nenhuma foto selecionada.';
+ }
+}
+function productImagePath(url){
+ const marker='/storage/v1/object/public/'+PRODUCT_IMAGE_BUCKET+'/';
+ const at=String(url||'').indexOf(marker);
+ return at>=0?String(url).slice(at+marker.length):null;
+}
+function renderProductCategoryOptions(){
+ const categories=[...new Set(managerProducts.map(p=>p.category).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+ $('productCategoryOptions').innerHTML=categories.map(c=>'<option value="'+esc(c)+'"></option>').join('');
+}
+function renderProductManager(){
+ renderProductCategoryOptions();
+ $('productsSummary').textContent=managerProducts.length+' produto(s) cadastrados. Produtos ocultos continuam disponíveis para edição.';
+ $('productsList').innerHTML=managerProducts.map(p=>{
+  const state=p.available?'<span class="product-state">Disponível</span>':'<span class="product-state off">Esgotado</span>';
+  const visibility=p.visible?'<span class="product-state">Visível</span>':'<span class="product-state hidden-state">Oculto</span>';
+  const thumb=p.image_url&&p.image_url.startsWith(SUPABASE_URL+'/storage/v1/object/public/'+PRODUCT_IMAGE_BUCKET+'/')?'<img class="product-thumb" src="'+esc(p.image_url)+'" alt="">':'—';
+  return '<tr><td>'+thumb+'</td><td><strong>'+esc(p.name)+'</strong><br><span class="muted">'+esc(p.description||'')+'</span></td><td>'+esc(p.category)+'</td><td class="num">'+brl(p.price)+'</td><td>'+state+'</td><td>'+visibility+'</td><td><div class="actions"><button type="button" class="secondary" data-product-edit="'+p.id+'">Editar</button><button type="button" class="secondary" data-product-availability="'+p.id+'">'+(p.available?'Marcar esgotado':'Reativar')+'</button><button type="button" class="secondary" data-product-visibility="'+p.id+'">'+(p.visible?'Ocultar':'Exibir')+'</button></div></td></tr>';
+ }).join('')||'<tr><td colspan="7" class="empty">Nenhum produto cadastrado. Use “Novo produto” para começar.</td></tr>';
+}
+async function loadProductManager(){
+ $('productsSummary').textContent='Carregando produtos...';
+ const {data,error}=await db.from('products').select('id,name,category,description,ingredients,price,available,visible,image_url,display_order,created_at').order('category').order('display_order').order('name');
+ if(error)throw error;
+ managerProducts=data||[];
+ renderProductManager();
+}
+function editManagedProduct(id){
+ const p=managerProducts.find(item=>item.id===id);if(!p)return;
+ $('productId').value=p.id;
+ $('productName').value=p.name||'';
+ $('productCategory').value=p.category||'';
+ $('productPrice').value=Number(p.price||0).toFixed(2);
+ $('productOrder').value=Number(p.display_order||0);
+ $('productDescription').value=p.description||'';
+ $('productIngredients').value=p.ingredients||'';
+ $('productAvailability').value=String(p.available===true);
+ $('productVisibility').value=String(p.visible!==false);
+ $('productImage').value='';
+ $('productFormTitle').textContent='Editar produto';
+ $('productSave').textContent='Salvar alterações';
+ $('productMessage').textContent='Editando '+p.name+'.';
+ if(p.image_url)showProductImagePreview(p.image_url);else showProductImagePreview(null);
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+async function saveManagedProduct(event){
+ event.preventDefault();
+ const id=$('productId').value||crypto.randomUUID();
+ const name=$('productName').value.trim();
+ const category=$('productCategory').value.trim();
+ const price=Number($('productPrice').value);
+ const displayOrder=Number($('productOrder').value||0);
+ const file=$('productImage').files?.[0]||null;
+ if(!name||!category||!Number.isFinite(price)||price<=0||!Number.isInteger(displayOrder)||displayOrder<0){
+  $('productMessage').textContent='Confira nome, categoria, preço e ordem de exibição.';return;
+ }
+ if(file&&(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5*1024*1024)){
+  $('productMessage').textContent='A foto precisa ser JPG, PNG ou WebP e ter no máximo 5 MB.';return;
+ }
+ const previous=managerProducts.find(p=>p.id===id);
+ let uploadedPath=null;
+ $('productSave').disabled=true;$('productSave').textContent='Salvando...';
+ $('productMessage').textContent=file?'Enviando foto e salvando produto...':'Salvando produto...';
+ try{
+  let imageUrl=previous?.image_url||null;
+  if(file){
+   const safeName=file.name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g,'-').replace(/^-+|-+$/g,'').slice(-80)||'produto';
+   uploadedPath=id+'/'+Date.now()+'-'+safeName;
+   const {error:uploadError}=await db.storage.from(PRODUCT_IMAGE_BUCKET).upload(uploadedPath,file,{contentType:file.type,upsert:false,cacheControl:'31536000'});
+   if(uploadError)throw uploadError;
+   const {data:urlData}=db.storage.from(PRODUCT_IMAGE_BUCKET).getPublicUrl(uploadedPath);
+   imageUrl=urlData.publicUrl;
+  }
+  const payload={
+   name,category,description:$('productDescription').value.trim()||null,
+   ingredients:$('productIngredients').value.trim()||null,
+   price:Number(price.toFixed(2)),available:$('productAvailability').value==='true',
+   visible:$('productVisibility').value==='true',image_url:imageUrl,display_order:displayOrder
+  };
+  let result;
+  if(previous)result=await db.from('products').update(payload).eq('id',id).select('id').single();
+  else result=await db.from('products').insert({id,...payload}).select('id').single();
+  if(result.error)throw result.error;
+  if(!result.data)throw new Error('O banco não confirmou a gravação do produto.');
+  if(file&&previous?.image_url){
+   const oldPath=productImagePath(previous.image_url);
+   if(oldPath&&oldPath!==uploadedPath){
+    const {error:removeError}=await db.storage.from(PRODUCT_IMAGE_BUCKET).remove([oldPath]);
+    if(removeError)console.warn('Foto anterior mantida no Storage:',removeError);
+   }
+  }
+  $('productMessage').textContent=previous?'Produto atualizado com sucesso.':'Produto cadastrado com sucesso.';
+  resetProductForm();
+  await loadProductManager();
+  await loadData();
+ }catch(err){
+  if(uploadedPath)await db.storage.from(PRODUCT_IMAGE_BUCKET).remove([uploadedPath]).catch(()=>{});
+  console.error('Erro ao salvar produto:',err);
+  $('productMessage').textContent='Não foi possível salvar o produto: '+(err.message||'verifique a conexão e as permissões.');
+ }finally{$('productSave').disabled=false;$('productSave').textContent=$('productId').value?'Salvar alterações':'Salvar produto'}
+}
+async function setManagedProductField(id,field,value){
+ const product=managerProducts.find(p=>p.id===id);if(!product)return;
+ const updates={};updates[field]=value;
+ try{
+  const {data,error}=await db.from('products').update(updates).eq('id',id).select('id').single();
+  if(error)throw error;if(!data)throw new Error('Nenhum produto foi atualizado.');
+  await loadProductManager();await loadData();
+ }catch(err){console.error(err);alert('Não foi possível atualizar o produto: '+(err.message||''))}
+}
+$('productsOpen').addEventListener('click',async()=>{
+ $('mainDashboardView').classList.add('hidden');$('expensesView').classList.add('hidden');$('activityView').classList.add('hidden');
+ $('productsView').classList.remove('hidden');$('productMessage').textContent='';
+ try{await loadProductManager()}catch(err){$('productsSummary').textContent='Não foi possível carregar os produtos. Verifique as permissões.';console.error(err)}
+});
+$('productsBack').addEventListener('click',()=>{$('productsView').classList.add('hidden');$('mainDashboardView').classList.remove('hidden')});
+$('newProduct').addEventListener('click',()=>{resetProductForm();$('productName').focus();window.scrollTo({top:0,behavior:'smooth'})});
+$('productCancel').addEventListener('click',resetProductForm);
+$('productsReload').addEventListener('click',async()=>{try{await loadProductManager()}catch(err){$('productsSummary').textContent='Falha ao atualizar a lista.';console.error(err)}});
+$('productForm').addEventListener('submit',saveManagedProduct);
+$('productImage').addEventListener('change',()=>{
+ const file=$('productImage').files?.[0];
+ if(!file){const p=managerProducts.find(x=>x.id===$('productId').value);showProductImagePreview(p?.image_url||null);return}
+ if(productImagePreviewUrl)URL.revokeObjectURL(productImagePreviewUrl);
+ productImagePreviewUrl=URL.createObjectURL(file);
+ $('productImagePreview').src=productImagePreviewUrl;
+ $('productImagePreview').classList.remove('hidden');
+ $('productImagePlaceholder').classList.add('hidden');
+});
+$('productsList').addEventListener('click',async e=>{
+ const edit=e.target.closest('[data-product-edit]');
+ const availability=e.target.closest('[data-product-availability]');
+ const visibility=e.target.closest('[data-product-visibility]');
+ if(edit){editManagedProduct(edit.dataset.productEdit);return}
+ if(availability){
+  const p=managerProducts.find(x=>x.id===availability.dataset.productAvailability);if(!p)return;
+  await setManagedProductField(p.id,'available',!p.available);return;
+ }
+ if(visibility){
+  const p=managerProducts.find(x=>x.id===visibility.dataset.productVisibility);if(!p)return;
+  await setManagedProductField(p.id,'visible',!p.visible);
+ }
+});
 
 const ACTIVITY_ACTION_LABELS={
  order_status_changed:'Status do pedido alterado',
