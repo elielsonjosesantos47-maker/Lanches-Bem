@@ -543,8 +543,6 @@ async function loadActivityLog(){
   if(error)throw error;
   const rows=data||[];
   $('activityList').innerHTML=rows.map(row=>{
-   const before=JSON.stringify(row.old_data??null,null,2);
-   const after=JSON.stringify(row.new_data??null,null,2);
    const details=esc(JSON.stringify({antes:row.old_data??null,depois:row.new_data??null},null,2));
    const when=row.created_at?new Date(row.created_at).toLocaleString('pt-BR'):'—';
    const action=ACTIVITY_ACTION_LABELS[row.action]||row.action||'Alteração';
