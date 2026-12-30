@@ -248,15 +248,13 @@ BEGIN
   INSERT INTO public.print_jobs (order_id, status)
   VALUES (v_order_id, 'pending');
 
-  v_items := v_priced_items;
-
   RETURN pg_catalog.jsonb_build_object(
     'success', true,
     'order_id', v_order_id,
     'order_number', v_order_number,
     'subtotal', v_subtotal,
     'total', v_subtotal,
-    'items', COALESCE(v_items, '[]'::jsonb)
+    'items', COALESCE(v_priced_items, '[]'::jsonb)
   );
 END;
 $function$;
