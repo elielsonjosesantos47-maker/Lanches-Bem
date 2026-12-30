@@ -277,6 +277,11 @@
     .product-desc { min-height: 3.9em; margin: 0; color: var(--muted); font-size: .78rem; line-height: 1.45; }
     .product-bottom { display: flex; align-items: center; justify-content: space-between; gap: 9px; margin-top: auto; padding-top: 14px; }
     .product-price { color: var(--orange-dark); font-size: 1.08rem; font-weight: 950; white-space: nowrap; }
+    .product-price-wrap { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; }
+    .product-price-old { color: #8b929a; font-size: .76rem; font-weight: 700; text-decoration: line-through; white-space: nowrap; }
+    .promotion-badge { position: absolute; z-index: 2; top: 10px; left: 10px; padding: 6px 9px; border-radius: 999px; background: #b42318; color: #fff; font-size: .63rem; font-weight: 950; letter-spacing: .04em; }
+    .promotion-title { margin: 7px 0 0; color: #b42318; font-size: .72rem; font-weight: 800; }
+    .cart-line-old-price { display: block; color: #8b929a; font-size: .72rem; text-decoration: line-through; }
     .btn-add { min-height: 39px; padding: 0 13px; border-radius: 11px; background: var(--orange); color: white; font-size: .8rem; }
     .empty-results { grid-column: 1 / -1; padding: 40px 20px; border: 1px dashed #dfc8b6; border-radius: 18px; color: var(--muted); text-align: center; background: white; }
 
@@ -725,11 +730,31 @@
 
     let produtos = [];
 
+    function calcularPrecoPromocional(precoOriginal, promocao) {
+      const base = Number(precoOriginal);
+      if (!promocao) return base;
+      const valor = Number(promocao.discount_value);
+      if (promocao.discount_type === 'percentage' && valor > 0 && valor < 100) {
+        return Number((base * (100 - valor) / 100).toFixed(2));
+      }
+      if (promocao.discount_type === 'fixed_price' && valor > 0 && valor < base) {
+        return Number(valor.toFixed(2));
+      }
+      return base;
+    }
+
+    function rotuloPromocao(promocao) {
+      if (!promocao) return '';
+      if (promocao.kind === 'flash') return 'PROMOÇÃO RELÂMPAGO';
+      if (promocao.kind === 'weekly') return 'OFERTA DA SEMANA';
+      return 'OFERTA ESPECIAL';
+    }
+
 async function carregarProdutosSupabase() {
       try {
         const { data, error } = await supabaseClient
           .from('products')
-          .select('id, name, category, description, ingredients, price, available, visible, image_url, display_order')
+          .select('id, name, category, description, ingredients, price, available, visible, image_url, display_order, product_promotions(id,title,kind,discount_type,discount_value,starts_at,ends_at)')
           .eq('visible', true)
           .order('display_order', { ascending: true })
           .order('name', { ascending: true });
@@ -743,9 +768,18 @@ async function carregarProdutosSupabase() {
           nome: item.name,
           desc: item.description || '',
           ingredientes: item.ingredients || '',
-          preco: Number(item.price),
+          precoOriginal: Number(item.price),
+          promocao: (item.product_promotions || []).find(promo =>
+            promo.is_active !== false &&
+            new Date(promo.starts_at).getTime() <= Date.now() &&
+            new Date(promo.ends_at).getTime() > Date.now()
+          ) || null,
           available: item.available === true,
           image_url: item.image_url || null
+        })).map(produto => ({
+          ...produto,
+          preco: calcularPrecoPromocional(produto.precoOriginal, produto.promocao)
+        }))
         }));
 
         criarCategorias();
@@ -944,16 +978,20 @@ async function carregarProdutosSupabase() {
         const acao = produto.available
           ? `<button class="btn-add" type="button" onclick='adicionarAoCarrinho(${JSON.stringify(produto.id)})' aria-label="Adicionar ${escaparHTML(produto.nome)} ao carrinho">+ Adicionar</button>`
           : '<button class="btn-add sold-out" type="button" disabled>Esgotado</button>';
+        const precoHtml = produto.promocao
+          ? `<span class="product-price-wrap"><span class="product-price-old">${moeda(produto.precoOriginal)}</span><span class="product-price">${moeda(produto.preco)}</span></span>`
+          : `<span class="product-price">${moeda(produto.preco)}</span>`;
         return `
           <article class="product-card">
-            <div class="product-art">${imagem}${!produto.available ? '<span class="sold-out-badge">ESGOTADO</span>' : ''}</div>
+            <div class="product-art">${imagem}${produto.promocao ? `<span class="promotion-badge">${escaparHTML(rotuloPromocao(produto.promocao))}</span>` : ''}${!produto.available ? '<span class="sold-out-badge">ESGOTADO</span>' : ''}</div>
             <div class="product-content">
               <span class="product-category">${escaparHTML(nomesCategorias[produto.categoria] || produto.categoria)}</span>
               <h3 class="product-title">${escaparHTML(produto.nome)}</h3>
               <p class="product-desc">${escaparHTML(produto.desc)}</p>
               ${ingredientes}
+              ${produto.promocao ? `<p class="promotion-title">${escaparHTML(produto.promocao.title)}</p>` : ''}
               <div class="product-bottom">
-                <span class="product-price">${moeda(produto.preco)}</span>
+                ${precoHtml}
                 ${acao}
               </div>
             </div>
@@ -1007,7 +1045,7 @@ async function carregarProdutosSupabase() {
           <div>
             <span class="cart-line-name">${escaparHTML(item.nome)}</span>
             <span class="cart-line-price">${moeda(item.preco * item.qtd)}</span>
-            <span style="display:block;color:#76685d;font-size:.72rem;margin-top:2px">${moeda(item.preco)} cada</span>
+            ${item.promocao ? `<span class="cart-line-old-price">${moeda(item.precoOriginal * item.qtd)}</span><span style="display:block;color:#76685d;font-size:.72rem;margin-top:2px">${moeda(item.preco)} cada • ${escaparHTML(item.promocao.title)}</span>` : `<span style="display:block;color:#76685d;font-size:.72rem;margin-top:2px">${moeda(item.preco)} cada</span>`}
           </div>
           <div class="qty-controls" aria-label="Quantidade de ${escaparHTML(item.nome)}">
             <button type="button" onclick='alterarQuantidade(${JSON.stringify(item.id)}, -1)' aria-label="Diminuir quantidade">−</button>
@@ -1093,7 +1131,7 @@ async function carregarProdutosSupabase() {
       const ids = carrinho.map(item => item.dbId);
       const { data, error } = await supabaseClient
         .from('products')
-        .select('id, name, price, available, visible')
+        .select('id, name, price, available, visible, product_promotions(id,title,kind,discount_type,discount_value,starts_at,ends_at)')
         .in('id', ids);
       if (error) throw error;
       const current = new Map((data || []).map(item => [item.id, item]));
@@ -1102,8 +1140,15 @@ async function carregarProdutosSupabase() {
         if (!latest || latest.visible !== true || latest.available !== true) {
           throw new Error(item.nome + ' não está mais disponível. Atualize seu carrinho.');
         }
+        const promocao = (latest.product_promotions || []).find(promo =>
+          promo.is_active !== false &&
+          new Date(promo.starts_at).getTime() <= Date.now() &&
+          new Date(promo.ends_at).getTime() > Date.now()
+        ) || null;
         item.nome = latest.name;
-        item.preco = Number(latest.price);
+        item.precoOriginal = Number(latest.price);
+        item.promocao = promocao;
+        item.preco = calcularPrecoPromocional(item.precoOriginal, promocao);
       }
       atualizarCarrinho();
     }
@@ -1210,6 +1255,31 @@ try {
     }
 
     const numeroPedido = String(pedidoCriado.order_number).padStart(6, '0');
+    if (Array.isArray(pedidoCriado.items)) {
+        const totalConfirmado = Number(pedidoCriado.subtotal ?? subtotal);
+        mensagem = '*NOVO PEDIDO — LANCHES BEM*\n';
+        mensagem += '━━━━━━━━━━━━━━━━━━\n';
+        mensagem += `*Cliente:* ${nome}\n*Contato:* ${contato}\n`;
+        mensagem += `*Recebimento:* ${tipo === 'entrega' ? 'Entrega' : 'Retirada no estabelecimento'}\n`;
+        if (tipo === 'entrega') {
+            mensagem += `*Endereço:* ${endereco}, Nº ${numero}\n*Bairro:* ${bairro}\n`;
+            if (referencia) mensagem += `*Referência:* ${referencia}\n`;
+        }
+        mensagem += '\n*ITENS DO PEDIDO*\n━━━━━━━━━━━━━━━━━━\n';
+        pedidoCriado.items.forEach(item => {
+            mensagem += `${item.quantity}x ${item.product_name} — ${moeda(Number(item.line_total))}\n`;
+            if (Number(item.discount_amount) > 0) {
+                mensagem += `   Promoção: ${item.promotion_title || 'desconto aplicado'} (de ${moeda(Number(item.original_unit_price))} por ${moeda(Number(item.unit_price))} cada)\n`;
+            }
+        });
+        mensagem += '━━━━━━━━━━━━━━━━━━\n';
+        mensagem += `*Subtotal dos produtos:* ${moeda(totalConfirmado)}\n`;
+        if (tipo === 'entrega') mensagem += '*Taxa de entrega:* A CONFIRMAR COM A LOJA\n';
+        mensagem += `*Total dos produtos:* ${moeda(totalConfirmado)}\n*Pagamento:* ${pagamento}\n`;
+        if (pagamento === 'Dinheiro' && troco) mensagem += `*Troco para:* ${troco}\n`;
+        if (observacoes) mensagem += `*Observações:* ${observacoes}\n`;
+        mensagem += '\n_Aguardando confirmação do estabelecimento._';
+    }
     mensagem = `*NÚMERO DO PEDIDO: ${numeroPedido}*\n\n` + mensagem;
     console.log('Pedido registrado:', numeroPedido, pedidoCriado.order_id);
 
