@@ -205,7 +205,7 @@ function mergeRowsById(current,incoming){
 }
 async function loadData(){
  $('status').textContent='Carregando pedidos e produtos...';
- const [o,i,p,j]=await Promise.all([pages('orders',ORDER_SELECT,'created_at'),pages('order_items',ITEM_SELECT,'created_at'),db.from('products').select('id,name,category').order('name'),db.rpc('admin_list_print_jobs')]);
+ const [o,i,p,j]=await Promise.all([pages('orders',ORDER_SELECT,'created_at'),pages('order_items',ITEM_SELECT,'created_at'),db.from('products').select('id,name,category').order('name'),db.rpc('admin_list_print_jobs_monitoring')]);
  if(o.error)throw o.error;if(i.error)throw i.error;if(p.error)throw p.error;if(j.error)throw j.error;
  allOrders=o;allItems=i;allProducts=p.data||[];allPrintJobs=j.data||[];
  lastFullDataSyncAt=Date.now();
