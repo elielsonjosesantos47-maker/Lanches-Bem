@@ -279,7 +279,7 @@ window.updateCostingProfitMetric = function () {
     return;
   }
   value.textContent = costingMoney(estimate.profit);
-  status.textContent = 'Estimativa sobre produtos vendidos, já considerando estornos proporcionais. Usa custos e taxas atuais; não é lucro contábil.';
+  status.textContent = 'Estimativa sobre vendas de produtos; estornos distribuídos proporcionalmente pelo total do pedido. Usa fichas, taxas e despesas fixas do mês atual, mesmo em períodos anteriores. Não inclui taxa de entrega como receita e não substitui o fechamento contábil.';
 };
 window.reloadCostingFinancialData = () => costingLoad();
 
