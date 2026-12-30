@@ -857,15 +857,23 @@ function renderPromotionProducts(selectedId){
 }
 async function loadPromotionManager(){
  $('promotionsSummary').textContent='Carregando produtos e promoções...';
- const [productsResult,promotionsResult]=await Promise.all([
-  db.from('products').select('id,name,price,visible').order('name'),
-  db.from('product_promotions').select('id,product_id,title,kind,discount_type,discount_value,starts_at,ends_at,is_active,created_at,updated_at').order('starts_at',{ascending:false})
- ]);
+ const productsResult=await db.from('products').select('id,name,price,visible').order('name');
  if(productsResult.error)throw productsResult.error;
- if(promotionsResult.error)throw promotionsResult.error;
  promotionProducts=productsResult.data||[];
- managerPromotions=promotionsResult.data||[];
  renderPromotionProducts();
+ const promotionsResult=await db.from('product_promotions')
+  .select('id,product_id,title,kind,discount_type,discount_value,starts_at,ends_at,is_active,created_at,updated_at')
+  .order('starts_at',{ascending:false});
+ if(promotionsResult.error){
+  if(/product_promotions|schema cache|does not exist/i.test(promotionsResult.error.message||'')){
+   managerPromotions=[];
+   renderPromotionManager();
+   $('promotionsSummary').textContent='Prévia visual: a estrutura de promoções ainda não foi aplicada ao banco. Os produtos estão carregados, mas não salve nem tente cadastrar promoções até a liberação da migração.';
+   return;
+  }
+  throw promotionsResult.error;
+ }
+ managerPromotions=promotionsResult.data||[];
  renderPromotionManager();
 }
 function renderPromotionManager(){
