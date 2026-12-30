@@ -279,10 +279,6 @@ $c('costItemForm').addEventListener('submit', async event => {
     $c('costItemMessage').textContent = 'Confira o nome, a quantidade e o preço da embalagem.';
     return;
   }
-  if (!payload.name || !Number.isFinite(payload.package_quantity) || payload.package_quantity <= 0 || !Number.isFinite(payload.package_cost) || payload.package_cost < 0) {
-    $c('costItemMessage').textContent = 'Confira o nome, a quantidade e o preço da embalagem.';
-    return;
-  }
   const existingItem = id ? costingState.items.find(item => item.id === id) : null;
   const itemHasRecipe = id && costingState.recipes.some(row => row.cost_item_id === id);
   if (existingItem && itemHasRecipe && existingItem.unit !== payload.unit) {
