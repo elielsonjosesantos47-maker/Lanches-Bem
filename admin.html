@@ -20,14 +20,24 @@
 .store-state.closed{background:#fde8e7;color:#a3211b}
 @media(max-width:600px){.store-controls{grid-template-columns:1fr}}
  .activity-table{min-width:860px}.activity-details summary{cursor:pointer;font-weight:700;color:#4b5563}.activity-details pre{white-space:pre-wrap;word-break:break-word;max-width:420px;max-height:260px;overflow:auto;padding:10px;border-radius:8px;background:#f7f8fa;font:12px/1.45 ui-monospace,SFMono-Regular,Consolas,monospace}
-.product-editor-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}.product-editor-grid>div{min-width:0}.product-editor-grid .full{grid-column:1/-1}.product-editor-grid input,.product-editor-grid select,.product-editor-grid textarea{width:100%;padding:11px;border:1px solid #d6d9de;border-radius:9px;background:#fff;font:inherit}.product-editor-grid textarea{resize:vertical}.product-image-preview-wrap{display:flex;align-items:center;gap:12px;min-height:90px;margin-top:9px}.product-image-preview{width:112px;height:84px;object-fit:cover;border:1px solid var(--line);border-radius:10px}.products-table{min-width:850px}.product-thumb{width:48px;height:42px;object-fit:cover;border-radius:7px}.product-state{display:inline-block;padding:4px 8px;border-radius:999px;font-size:11px;font-weight:800;background:#e7f6ec;color:#16723a}.product-state.off{background:#fff4db;color:#8a5a00}.product-state.hidden-state{background:#eef0f2;color:#4b5563}@media(max-width:600px){.product-editor-grid{grid-template-columns:1fr}.product-editor-grid .full{grid-column:auto}}</style></head>
+.product-editor-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}.product-editor-grid>div{min-width:0}.product-editor-grid .full{grid-column:1/-1}.product-editor-grid input,.product-editor-grid select,.product-editor-grid textarea{width:100%;padding:11px;border:1px solid #d6d9de;border-radius:9px;background:#fff;font:inherit}.product-editor-grid textarea{resize:vertical}.product-image-preview-wrap{display:flex;align-items:center;gap:12px;min-height:90px;margin-top:9px}.product-image-preview{width:112px;height:84px;object-fit:cover;border:1px solid var(--line);border-radius:10px}.products-table{min-width:850px}.product-thumb{width:48px;height:42px;object-fit:cover;border-radius:7px}.product-state{display:inline-block;padding:4px 8px;border-radius:999px;font-size:11px;font-weight:800;background:#e7f6ec;color:#16723a}.product-state.off{background:#fff4db;color:#8a5a00}.product-state.hidden-state{background:#eef0f2;color:#4b5563}@media(max-width:600px){.product-editor-grid{grid-template-columns:1fr}.product-editor-grid .full{grid-column:auto}}
+.costing-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-top:15px}
+.costing-tabs button{font-size:13px;padding:9px 12px}
+.costing-tabs button.active{background:var(--orange);color:#fff}
+.costing-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px}
+.costing-form-grid>div{min-width:0}
+.costing-form-grid .full{grid-column:1/-1}
+.costing-form-grid input,.costing-form-grid select{width:100%;padding:11px;border:1px solid #d6d9de;border-radius:9px;background:#fff;font:inherit}
+.costing-table{min-width:850px}
+@media(max-width:600px){.costing-form-grid{grid-template-columns:1fr}.costing-form-grid .full{grid-column:auto}.costing-tabs{gap:6px}.costing-tabs button{flex:1 1 auto}}
+</style></head>
 <body>
 <header><div><strong>LANCHES BEM</strong><br><span>PAINEL ADMINISTRATIVO DE VENDAS</span></div><button id="logout" class="secondary hidden">Sair</button></header>
 <main class="wrap">
 <section id="login" class="panel login"><h1>Acesso administrativo</h1><p class="muted">Entre com o e-mail autorizado para consultar as vendas.</p><form id="loginForm"><label for="email">E-mail</label><input id="email" type="email" autocomplete="username" required value="elielsonjose.santos47@gmail.com"><label for="password">Senha</label><input id="password" type="password" autocomplete="current-password" required><p id="loginError" class="error"></p><button id="loginBtn" type="submit">Entrar no painel</button></form><p style="margin:14px 0 0"><button id="forgotBtn" type="button" class="secondary">Esqueci minha senha</button></p><p id="resetMessage" class="status"></p><form id="newPasswordForm" class="hidden"><label for="newPassword">Nova senha</label><input id="newPassword" type="password" minlength="8" autocomplete="new-password" required><button type="submit" style="margin-top:12px">Salvar nova senha</button></form></section>
 <section id="dashboard" class="hidden">
 <div id="mainDashboardView">
-<div class="toolbar"><div><label for="from">De</label><input id="from" type="date"></div><div><label for="to">Até</label><input id="to" type="date"></div><button id="apply">Aplicar período</button><button id="export" class="secondary">Exportar Excel</button><button id="expensesOpen" type="button" class="secondary" style="margin-left:auto;font-size:12px;padding:8px 11px">Área interna</button><button id="activityOpen" type="button" class="secondary" style="font-size:12px;padding:8px 11px">Histórico de atividades</button><button id="productsOpen" type="button" class="secondary" style="font-size:12px;padding:8px 11px">Gerenciar cardápio</button><button id="promotionsOpen" type="button" class="secondary" style="font-size:12px;padding:8px 11px">Promoções</button></div>
+<div class="toolbar"><div><label for="from">De</label><input id="from" type="date"></div><div><label for="to">Até</label><input id="to" type="date"></div><button id="apply">Aplicar período</button><button id="export" class="secondary">Exportar Excel</button><button id="expensesOpen" type="button" class="secondary" style="margin-left:auto;font-size:12px;padding:8px 11px">Área interna</button><button id="activityOpen" type="button" class="secondary" style="font-size:12px;padding:8px 11px">Histórico de atividades</button><button id="productsOpen" type="button" class="secondary" style="font-size:12px;padding:8px 11px">Gerenciar cardápio</button><button id="promotionsOpen" type="button" class="secondary" style="font-size:12px;padding:8px 11px">Promoções</button><button id="costingOpen" type="button" class="secondary" style="font-size:12px;padding:8px 11px">Ficha técnica e custos</button></div>
 <section class="panel" id="storefrontPanel" style="margin:18px 0">
   <div class="toolbar" style="justify-content:space-between;align-items:center">
     <h2 style="margin:0">Funcionamento e pedidos online</h2>
@@ -195,6 +205,121 @@
     </div>
   </section>
 </section>
+
+<section id="costingView" class="hidden">
+  <div class="toolbar">
+    <button id="costingBack" type="button" class="secondary">← Voltar ao painel</button>
+    <span class="muted" style="font-size:13px">GESTÃO INTERNA • FICHA TÉCNICA E PRECIFICAÇÃO</span>
+    <button id="costingReload" type="button" class="secondary" style="margin-left:auto">Atualizar dados</button>
+  </div>
+  <div class="panel" style="margin-bottom:14px">
+    <h2 style="margin-bottom:5px">Ficha técnica, custos e rentabilidade</h2>
+    <p class="muted" style="margin:0">Cadastre insumos e embalagens, monte as receitas dos produtos e acompanhe custos, preços sugeridos e vendas usando os pedidos do site.</p>
+    <p id="costingMessage" class="status" aria-live="polite">Os dados desta área são privados e visíveis somente ao administrador.</p>
+    <nav class="costing-tabs" aria-label="Seções de ficha técnica">
+      <button type="button" class="costing-tab active" data-cost-tab="overview">Visão geral</button>
+      <button type="button" class="costing-tab secondary" data-cost-tab="items">Insumos</button>
+      <button type="button" class="costing-tab secondary" data-cost-tab="recipes">Fichas técnicas</button>
+      <button type="button" class="costing-tab secondary" data-cost-tab="pricing">Precificação</button>
+      <button type="button" class="costing-tab secondary" data-cost-tab="sales">Vendas e custos</button>
+    </nav>
+  </div>
+
+  <section id="costingPanelOverview" class="costing-panel">
+    <section class="panel">
+      <h2>Parâmetros de precificação</h2>
+      <p class="muted">Informe as taxas que incidem sobre a venda e a margem líquida desejada. O volume mensal previsto é usado para ratear as despesas fixas registradas no mês atual.</p>
+      <form id="costingSettingsForm" class="costing-form-grid">
+        <div><label for="costCardFee">Taxas de cartão / pagamento (%)</label><input id="costCardFee" type="number" min="0" max="99.99" step="0.01" value="0" required></div>
+        <div><label for="costTax">Impostos sobre vendas (%)</label><input id="costTax" type="number" min="0" max="99.99" step="0.01" value="0" required></div>
+        <div><label for="costTargetProfit">Margem líquida desejada (%)</label><input id="costTargetProfit" type="number" min="0" max="99.99" step="0.01" value="0" required></div>
+        <div><label for="costMonthlyUnits">Unidades previstas por mês</label><input id="costMonthlyUnits" type="number" min="1" step="1" placeholder="Ex.: 500"></div>
+        <div class="full actions"><button id="costingSettingsSave" type="submit">Salvar parâmetros</button><span id="costingSettingsMessage" class="status" aria-live="polite"></span></div>
+      </form>
+    </section>
+    <div class="cards">
+      <div class="metric"><small>Insumos e embalagens ativos</small><strong id="costOverviewItems">0</strong></div>
+      <div class="metric"><small>Produtos com ficha técnica</small><strong id="costOverviewRecipes">0 / 38</strong></div>
+      <div class="metric"><small>Custo direto médio por produto</small><strong id="costOverviewAverage">—</strong></div>
+      <div class="metric"><small>Despesas fixas registradas no mês</small><strong id="costOverviewFixed">R$ 0,00</strong></div>
+    </div>
+    <section class="panel">
+      <h2>Produtos que já possuem ficha técnica</h2>
+      <div class="tablewrap"><table><thead><tr><th>Produto</th><th class="num">Custo direto</th><th class="num">Preço atual</th><th class="num">Margem estimada</th><th>Status</th></tr></thead><tbody id="costOverviewProducts"><tr><td colspan="5" class="empty">Carregando...</td></tr></tbody></table></div>
+    </section>
+    <p class="status">Importante: o custo e o lucro das vendas anteriores são estimativas recalculadas com as fichas técnicas e os parâmetros atuais. O sistema ainda não guarda uma cópia histórica do custo de cada receita no momento da venda.</p>
+  </section>
+
+  <section id="costingPanelItems" class="costing-panel hidden">
+    <section class="panel">
+      <h2 id="costItemFormTitle">Cadastrar insumo ou embalagem</h2>
+      <p class="muted">Cadastre o valor pago pela embalagem e a quantidade total nela. Use sempre uma unidade-base: gramas (g), mililitros (ml) ou unidades (un).</p>
+      <form id="costItemForm" class="costing-form-grid">
+        <input type="hidden" id="costItemId">
+        <div><label for="costItemCode">Código (opcional)</label><input id="costItemCode" maxlength="30" placeholder="Ex.: INS-001"></div>
+        <div><label for="costItemName">Nome do insumo</label><input id="costItemName" maxlength="120" required placeholder="Ex.: Hambúrguer bovino"></div>
+        <div><label for="costItemCategory">Tipo</label><select id="costItemCategory" required><option value="ingredient">Insumo / ingrediente</option><option value="packaging">Embalagem</option></select></div>
+        <div><label for="costItemUnit">Unidade-base</label><select id="costItemUnit" required><option value="g">Gramas (g)</option><option value="ml">Mililitros (ml)</option><option value="un">Unidades (un)</option></select></div>
+        <div><label for="costItemPackageQuantity">Quantidade total da embalagem</label><input id="costItemPackageQuantity" type="number" min="0.001" step="0.001" required placeholder="Ex.: 1000"></div>
+        <div><label for="costItemPackageCost">Preço pago pela embalagem (R$)</label><input id="costItemPackageCost" type="number" min="0" step="0.01" required placeholder="Ex.: 28,90"></div>
+        <div class="full"><label for="costItemNotes">Observações</label><input id="costItemNotes" maxlength="300" placeholder="Opcional"></div>
+        <div class="full actions"><button id="costItemSave" type="submit">Salvar insumo</button><button id="costItemCancel" type="button" class="secondary hidden">Cancelar edição</button><span id="costItemMessage" class="status" aria-live="polite"></span></div>
+      </form>
+    </section>
+    <section class="panel" style="margin-top:14px">
+      <div class="toolbar" style="justify-content:space-between"><h2 style="margin:0">Insumos e embalagens cadastrados</h2><span class="muted" id="costItemsSummary"></span></div>
+      <div class="tablewrap"><table class="costing-table"><thead><tr><th>Nome</th><th>Tipo</th><th>Unidade</th><th class="num">Qtd. embalagem</th><th class="num">Preço embalagem</th><th class="num">Custo por unidade</th><th>Status</th><th>Ações</th></tr></thead><tbody id="costItemsList"><tr><td colspan="8" class="empty">Nenhum insumo carregado.</td></tr></tbody></table></div>
+    </section>
+  </section>
+
+  <section id="costingPanelRecipes" class="costing-panel hidden">
+    <section class="panel">
+      <h2>Montar ficha técnica do produto</h2>
+      <p class="muted">Selecione o produto, escolha um insumo e informe quanto é utilizado em uma unidade vendida. Ex.: 150 g de carne, 30 g de queijo ou 1 embalagem.</p>
+      <form id="costRecipeForm" class="costing-form-grid">
+        <div><label for="costRecipeProduct">Produto</label><select id="costRecipeProduct" required><option value="">Selecione um produto</option></select></div>
+        <div><label for="costRecipeItem">Insumo ou embalagem</label><select id="costRecipeItem" required><option value="">Selecione um insumo ativo</option></select></div>
+        <div><label for="costRecipeQuantity">Quantidade usada por produto</label><input id="costRecipeQuantity" type="number" min="0.001" step="0.001" required placeholder="Ex.: 150"></div>
+        <div><label for="costRecipeNotes">Observação (opcional)</label><input id="costRecipeNotes" maxlength="300" placeholder="Ex.: peso antes do preparo"></div>
+        <div class="full actions"><button id="costRecipeSave" type="submit">Adicionar à ficha técnica</button><span id="costRecipeMessage" class="status" aria-live="polite"></span></div>
+      </form>
+    </section>
+    <section class="panel" style="margin-top:14px">
+      <div class="toolbar" style="justify-content:space-between"><h2 style="margin:0">Composição da ficha técnica</h2><span id="costRecipeProductCost" class="muted"></span></div>
+      <div class="tablewrap"><table class="costing-table"><thead><tr><th>Insumo / embalagem</th><th>Quantidade por produto</th><th class="num">Custo unitário</th><th class="num">Custo na receita</th><th>Observação</th><th>Ação</th></tr></thead><tbody id="costRecipeList"><tr><td colspan="6" class="empty">Selecione um produto para consultar sua ficha.</td></tr></tbody></table></div>
+    </section>
+  </section>
+
+  <section id="costingPanelPricing" class="costing-panel hidden">
+    <section class="panel">
+      <div class="toolbar" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Precificação dos produtos</h2><button id="costingExport" type="button" class="secondary">Exportar Excel</button></div>
+      <p class="muted">O preço sugerido considera custo direto da ficha, rateio das despesas fixas, taxas de pagamento, impostos e margem desejada. Ele é apenas uma referência: o preço do cardápio não será alterado automaticamente.</p>
+      <div class="tablewrap"><table class="costing-table"><thead><tr><th>Produto</th><th class="num">Preço atual</th><th class="num">Custo direto</th><th class="num">Fixo / un.</th><th class="num">Taxas</th><th class="num">Lucro estimado / un.</th><th class="num">Margem</th><th class="num">Preço sugerido</th></tr></thead><tbody id="costPricingList"><tr><td colspan="8" class="empty">Cadastre insumos e fichas técnicas para calcular.</td></tr></tbody></table></div>
+      <p class="status">Quando não houver ficha técnica completa ou volume mensal previsto para rateio das despesas fixas, o sistema sinalizará os dados ausentes em vez de inventar valores.</p>
+    </section>
+  </section>
+
+  <section id="costingPanelSales" class="costing-panel hidden">
+    <section class="panel">
+      <h2>Vendas, custo estimado e resultado por produto</h2>
+      <p class="muted">Os itens vendidos vêm dos pedidos do próprio site. Pedidos cancelados são excluídos, seguindo a regra do painel de vendas.</p>
+      <div class="toolbar">
+        <div><label for="costSalesFrom">De</label><input id="costSalesFrom" type="date"></div>
+        <div><label for="costSalesTo">Até</label><input id="costSalesTo" type="date"></div>
+        <button id="costSalesApply" type="button">Aplicar período</button>
+      </div>
+      <div class="cards">
+        <div class="metric"><small>Unidades vendidas</small><strong id="costSalesUnits">0</strong></div>
+        <div class="metric"><small>Faturamento dos produtos</small><strong id="costSalesRevenue">R$ 0,00</strong></div>
+        <div class="metric"><small>Custo estimado dos itens</small><strong id="costSalesCost">—</strong></div>
+        <div class="metric"><small>Resultado estimado</small><strong id="costSalesProfit">—</strong></div>
+      </div>
+      <p id="costSalesMessage" class="status" aria-live="polite"></p>
+      <div class="tablewrap"><table class="costing-table"><thead><tr><th>Produto</th><th class="num">Unidades</th><th class="num">Faturamento</th><th class="num">Custo estimado</th><th class="num">Resultado estimado</th></tr></thead><tbody id="costSalesList"><tr><td colspan="5" class="empty">Selecione o período.</td></tr></tbody></table></div>
+    </section>
+  </section>
+</section>
+
 <section id="expensesView" class="hidden">
 <div class="toolbar"><button id="expensesBack" type="button" class="secondary">← Voltar ao painel</button><span class="muted" style="font-size:13px">GESTÃO INTERNA • DESPESAS</span></div>
 <section class="panel"><h2>Controle de despesas</h2><p class="muted">Registre os gastos da lanchonete. Esta área é exibida somente após o login administrativo.</p>
@@ -795,7 +920,7 @@ async function setManagedProductField(id,field,value){
  }catch(err){console.error(err);alert('Não foi possível atualizar o produto: '+(err.message||''))}
 }
 $('productsOpen').addEventListener('click',async()=>{
- $('mainDashboardView').classList.add('hidden');$('expensesView').classList.add('hidden');$('activityView').classList.add('hidden');
+ $('mainDashboardView').classList.add('hidden');$('expensesView').classList.add('hidden');$('activityView').classList.add('hidden');$('costingView').classList.add('hidden');
  $('productsView').classList.remove('hidden');$('productMessage').textContent='';
  try{await loadProductManager()}catch(err){$('productsSummary').textContent='Não foi possível carregar os produtos. Verifique as permissões.';console.error(err)}
 });
@@ -1189,4 +1314,4 @@ $('expensesList').addEventListener('click',async e=>{const edit=e.target.closest
 $('expenseFilter').addEventListener('click',renderExpenses);
 $('expenseExport').addEventListener('click',()=>{if(!window.XLSX){alert('Biblioteca Excel indisponível.');return}const rows=expenseRange().map(x=>({Data:x.expense_date,Descricao:x.description,Categoria:x.category,Tipo:x.expense_type==='fixed'?'Fixa':'Variável',Valor:Number(x.amount),Observacoes:x.notes||''}));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'Despesas');XLSX.writeFile(wb,'lanches-bem-despesas-'+new Date().toISOString().slice(0,10)+'.xlsx')});
 
-</script></body></html>
+</script><script src="costing.js"></script></body></html>
