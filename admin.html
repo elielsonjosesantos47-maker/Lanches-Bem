@@ -587,6 +587,7 @@ function resetProductForm(){
  $('productImagePreview').classList.add('hidden');
  $('productImagePreview').removeAttribute('src');
  $('productImagePlaceholder').textContent='Nenhuma foto selecionada.';
+ $('productImagePlaceholder').classList.remove('hidden');
  $('productMessage').textContent='';
  if(productImagePreviewUrl){URL.revokeObjectURL(productImagePreviewUrl);productImagePreviewUrl=null;}
 }
@@ -601,9 +602,9 @@ function showProductImagePreview(src){
  }
 }
 function productImagePath(url){
- const marker='/storage/v1/object/public/'+PRODUCT_IMAGE_BUCKET+'/';
- const at=String(url||'').indexOf(marker);
- return at>=0?String(url).slice(at+marker.length):null;
+ const prefix=SUPABASE_URL+'/storage/v1/object/public/'+PRODUCT_IMAGE_BUCKET+'/';
+ const value=String(url||'');
+ return value.startsWith(prefix)?value.slice(prefix.length):null;
 }
 function renderProductCategoryOptions(){
  const categories=[...new Set(managerProducts.map(p=>p.category).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
