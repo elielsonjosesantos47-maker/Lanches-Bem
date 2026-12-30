@@ -723,7 +723,6 @@
   let configuracaoFuncionamento = null;
 
 
-    // Catálogo original: 38 produtos, categorias, descrições e preços preservados.
     let produtos = [];
 
 async function carregarProdutosSupabase() {
@@ -1089,6 +1088,26 @@ async function carregarProdutosSupabase() {
       toastTimer = setTimeout(() => toast.classList.remove('visible'), 2300);
     }
 
+    async function atualizarCarrinhoComCatalogoAtual() {
+      if (!carrinho.length) return;
+      const ids = carrinho.map(item => item.dbId);
+      const { data, error } = await supabaseClient
+        .from('products')
+        .select('id, name, price, available, visible')
+        .in('id', ids);
+      if (error) throw error;
+      const current = new Map((data || []).map(item => [item.id, item]));
+      for (const item of carrinho) {
+        const latest = current.get(item.dbId);
+        if (!latest || latest.visible !== true || latest.available !== true) {
+          throw new Error(item.nome + ' não está mais disponível. Atualize seu carrinho.');
+        }
+        item.nome = latest.name;
+        item.preco = Number(latest.price);
+      }
+      atualizarCarrinho();
+    }
+
     async function finalizarPedido(evento) {
       evento.preventDefault();
       if (!carrinho.length) {
@@ -1098,6 +1117,13 @@ async function carregarProdutosSupabase() {
       if (!lojaAberta()) {
         alert(mensagemFechamentoHoje());
         await carregarConfiguracaoFuncionamento();
+        return;
+      }
+
+      try {
+        await atualizarCarrinhoComCatalogoAtual();
+      } catch (error) {
+        mostrarToast(error.message || 'Atualize os produtos antes de finalizar o pedido.');
         return;
       }
 
