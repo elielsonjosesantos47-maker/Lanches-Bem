@@ -14,6 +14,8 @@ for (const name of required) {
 }
 
 const pollInterval = Math.max(1000, Number(process.env.POLL_INTERVAL_MS || 3000));
+const heartbeatInterval = Math.max(5000, Number(process.env.AGENT_HEARTBEAT_INTERVAL_MS || 15000));
+const agentVersion = '1.1.0';
 const timeZone = process.env.TIME_ZONE || 'America/Maceio';
 const storeName = process.env.STORE_NAME || 'LANCHES BEM';
 const printerName = process.env.PRINTER_NAME;
@@ -69,11 +71,39 @@ async function finishJob(jobId, success, errorMessage = null) {
   if (data !== true) throw new Error('O banco não confirmou a atualização do status da impressão.');
 }
 
+let lastHeartbeatAt = 0;
+let heartbeatRetryNeeded = true;
+
+async function reportHeartbeat(lastError = null, force = false) {
+  if (!force && !heartbeatRetryNeeded && Date.now() - lastHeartbeatAt < heartbeatInterval) return;
+  try {
+    const confirmed = await rpc('report_printer_service_heartbeat', {
+      p_printer_name: printerName,
+      p_agent_version: agentVersion,
+      p_last_error: lastError
+    });
+    if (confirmed !== true) throw new Error('O Supabase não confirmou o heartbeat do agente.');
+    lastHeartbeatAt = Date.now();
+    heartbeatRetryNeeded = false;
+  } catch (error) {
+    heartbeatRetryNeeded = true;
+    log('ERRO', `Falha ao atualizar o monitoramento do agente: ${error.message}`);
+  }
+}
+
 async function processOneJob() {
   const job = await rpc('claim_print_job');
   if (!job) return false;
   if (!job.job_id || !job.order_id || !Number.isInteger(Number(job.daily_order_number)) || !Array.isArray(job.items)) {
-    throw new Error('A função claim_print_job retornou dados incompletos; conferir o job no painel antes de qualquer reprocessamento.');
+    const message = 'A função claim_print_job retornou dados incompletos; conferir o job no painel antes de qualquer reprocessamento.';
+    if (job.job_id) {
+      try {
+        await finishJob(job.job_id, false, message);
+      } catch (finishError) {
+        log('CRÍTICO', `Não foi possível marcar como falha o job incompleto ${job.job_id}: ${finishError.message}`);
+      }
+    }
+    throw new Error(message);
   }
 
   log('INFO', `Pedido retirado da fila: job ${job.job_id}.`);
@@ -126,7 +156,13 @@ process.on('SIGINT', () => void shutdown('SIGINT'));
 process.on('SIGTERM', () => void shutdown('SIGTERM'));
 
 await acquireLock();
-const installedPrinters = await getPrinters();
+let installedPrinters;
+try {
+  installedPrinters = await getPrinters();
+} catch (error) {
+  await releaseLock();
+  throw error;
+}
 if (!installedPrinters.some(printer => printer.name === printerName)) {
   await releaseLock();
   console.error(`A impressora configurada não foi encontrada no Windows: ${printerName}. Execute npm run printers e corrija PRINTER_NAME no .env.`);
@@ -134,14 +170,17 @@ if (!installedPrinters.some(printer => printer.name === printerName)) {
 }
 log('INFO', `Serviço iniciado. Impressora configurada: ${printerName}.`);
 log('INFO', 'A fila é processada em sequência. O serviço não reimprime automaticamente jobs marcados como printing ou failed.');
+await reportHeartbeat(null, true);
 
 try {
   while (!stopping) {
     try {
       const processed = await processOneJob();
+      await reportHeartbeat();
       if (!processed) await sleep(pollInterval);
     } catch (error) {
       log('ERRO', `Falha ao consultar/processar a fila: ${error.message}`);
+      await reportHeartbeat(error.message, true);
       await sleep(Math.max(pollInterval, 5000));
     }
   }
