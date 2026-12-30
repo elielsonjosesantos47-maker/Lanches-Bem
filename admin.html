@@ -568,10 +568,13 @@ function renderCharts(){
  const neighborhoodMap=new Map();
  filteredOrders.filter(o=>String(o.fulfillment_type||'').toLowerCase()==='delivery').forEach(o=>{
   const address=String(o.delivery_address||'');
-  const match=address.match(/bairro\\s*:\\s*([^,]+)/i);
-  const neighborhood=(match?match[1].trim():'Bairro não identificado').replace(/\\s+/g,' ');
+  const match=address.match(/bairro\s*:\s*([^,]+)/i);
+  const neighborhood=(match?match[1].trim():'').replace(/\s+/g,' ');
+  // Ignore empty or placeholder values instead of showing them as neighborhoods.
+  if(!neighborhood||/^[.;,\s0-9]+$/.test(neighborhood)||['não informado','não identificado','n/a'].includes(neighborhood.toLocaleLowerCase('pt-BR')))return;
   const key=neighborhood.toLocaleLowerCase('pt-BR');
-  const current=neighborhoodMap.get(key)||{label:neighborhood,count:0};
+  const label=neighborhood.toLocaleLowerCase('pt-BR').replace(/(^|[\s-])\p{L}/gu,letter=>letter.toLocaleUpperCase('pt-BR'));
+  const current=neighborhoodMap.get(key)||{label,count:0};
   current.count++;neighborhoodMap.set(key,current);
  });
  const neighborhoods=[...neighborhoodMap.values()].sort((a,b)=>b.count-a.count||a.label.localeCompare(b.label,'pt-BR')).slice(0,10);
