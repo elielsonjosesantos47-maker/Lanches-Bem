@@ -79,6 +79,10 @@ BEGIN
 END;
 $function$;
 
+-- Explicitly allow trigger execution under authenticated admin and service roles.
+REVOKE ALL ON FUNCTION public.prevent_overlapping_product_promotions() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.prevent_overlapping_product_promotions() TO authenticated, service_role;
+
 DROP TRIGGER IF EXISTS product_promotions_no_overlap ON public.product_promotions;
 CREATE TRIGGER product_promotions_no_overlap
   BEFORE INSERT OR UPDATE OF product_id, starts_at, ends_at, is_active
@@ -130,8 +134,11 @@ BEGIN
     RAISE EXCEPTION 'Tipo de atendimento inválido';
   END IF;
 
-  IF p_items IS NULL OR pg_catalog.jsonb_typeof(p_items) IS DISTINCT FROM 'array'
-     OR pg_catalog.jsonb_array_length(p_items) = 0 THEN
+  IF p_items IS NULL OR pg_catalog.jsonb_typeof(p_items) IS DISTINCT FROM 'array' THEN
+    RAISE EXCEPTION 'O pedido precisa ter itens';
+  END IF;
+
+  IF pg_catalog.jsonb_array_length(p_items) = 0 THEN
     RAISE EXCEPTION 'O pedido precisa ter itens';
   END IF;
 
