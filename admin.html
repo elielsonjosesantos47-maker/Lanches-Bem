@@ -19,6 +19,7 @@
 .store-state.open{background:#e7f6ec;color:#16723a}
 .store-state.closed{background:#fde8e7;color:#a3211b}
 @media(max-width:600px){.store-controls{grid-template-columns:1fr}}
+ .activity-table{min-width:860px}.activity-details summary{cursor:pointer;font-weight:700;color:#4b5563}.activity-details pre{white-space:pre-wrap;word-break:break-word;max-width:420px;max-height:260px;overflow:auto;padding:10px;border-radius:8px;background:#f7f8fa;font:12px/1.45 ui-monospace,SFMono-Regular,Consolas,monospace}
 </style></head>
 <body>
 <header><div><strong>LANCHES BEM</strong><br><span>PAINEL ADMINISTRATIVO DE VENDAS</span></div><button id="logout" class="secondary hidden">Sair</button></header>
@@ -26,7 +27,7 @@
 <section id="login" class="panel login"><h1>Acesso administrativo</h1><p class="muted">Entre com o e-mail autorizado para consultar as vendas.</p><form id="loginForm"><label for="email">E-mail</label><input id="email" type="email" autocomplete="username" required value="elielsonjose.santos47@gmail.com"><label for="password">Senha</label><input id="password" type="password" autocomplete="current-password" required><p id="loginError" class="error"></p><button id="loginBtn" type="submit">Entrar no painel</button></form><p style="margin:14px 0 0"><button id="forgotBtn" type="button" class="secondary">Esqueci minha senha</button></p><p id="resetMessage" class="status"></p><form id="newPasswordForm" class="hidden"><label for="newPassword">Nova senha</label><input id="newPassword" type="password" minlength="8" autocomplete="new-password" required><button type="submit" style="margin-top:12px">Salvar nova senha</button></form></section>
 <section id="dashboard" class="hidden">
 <div id="mainDashboardView">
-<div class="toolbar"><div><label for="from">De</label><input id="from" type="date"></div><div><label for="to">Até</label><input id="to" type="date"></div><button id="apply">Aplicar período</button><button id="export" class="secondary">Exportar Excel</button><button id="expensesOpen" type="button" class="secondary" style="margin-left:auto;font-size:12px;padding:8px 11px">Área interna</button></div>
+<div class="toolbar"><div><label for="from">De</label><input id="from" type="date"></div><div><label for="to">Até</label><input id="to" type="date"></div><button id="apply">Aplicar período</button><button id="export" class="secondary">Exportar Excel</button><button id="expensesOpen" type="button" class="secondary" style="margin-left:auto;font-size:12px;padding:8px 11px">Área interna</button><button id="activityOpen" type="button" class="secondary" style="font-size:12px;padding:8px 11px">Histórico de atividades</button></div>
 <section class="panel" id="storefrontPanel" style="margin:18px 0">
   <div class="toolbar" style="justify-content:space-between;align-items:center">
     <h2 style="margin:0">Funcionamento e pedidos online</h2>
@@ -80,6 +81,31 @@
 <p class="status">O resultado é uma estimativa: faturamento válido menos despesas cadastradas. Não equivale ao lucro contábil e depende do registro de todos os custos.</p></section>
 <section class="panel" style="margin-top:16px"><h2 id="expenseFormTitle">Registrar despesa</h2><form id="expenseForm"><input type="hidden" id="expenseId"><div class="grid"><div><label for="expenseDate">Data</label><input id="expenseDate" type="date" required></div><div><label for="expenseDescription">Descrição</label><input id="expenseDescription" maxlength="120" placeholder="Ex.: Conta de energia" required></div><div><label for="expenseCategory">Categoria</label><select id="expenseCategory" required><option value="">Selecione</option><option>Energia</option><option>Água</option><option>Internet</option><option>Aluguel</option><option>Salários</option><option>Compras de ingredientes</option><option>Embalagens</option><option>Gás</option><option>Manutenção</option><option>Taxas e tarifas</option><option>Marketing</option><option>Impostos</option><option>Outros</option></select></div><div><label for="expenseType">Tipo de despesa</label><select id="expenseType" required><option value="fixed">Fixa</option><option value="variable">Variável</option></select></div><div><label for="expenseAmount">Valor (R$)</label><input id="expenseAmount" type="number" min="0.01" step="0.01" placeholder="0,00" required></div><div><label for="expenseNotes">Observações</label><input id="expenseNotes" maxlength="300" placeholder="Opcional"></div></div><div class="actions" style="margin-top:16px"><button id="expenseSave" type="submit">Salvar despesa</button><button id="expenseCancelEdit" type="button" class="secondary hidden">Cancelar edição</button></div><p id="expenseMessage" class="status" aria-live="polite"></p></form></section>
 <section class="panel" style="margin-top:16px"><div class="toolbar"><div><label for="expenseFrom">De</label><input id="expenseFrom" type="date"></div><div><label for="expenseTo">Até</label><input id="expenseTo" type="date"></div><div><label for="expenseCategoryFilter">Categoria</label><select id="expenseCategoryFilter"><option value="">Todas</option><option>Energia</option><option>Água</option><option>Internet</option><option>Aluguel</option><option>Salários</option><option>Compras de ingredientes</option><option>Embalagens</option><option>Gás</option><option>Manutenção</option><option>Taxas e tarifas</option><option>Marketing</option><option>Impostos</option><option>Outros</option></select></div><button id="expenseFilter" type="button">Filtrar</button><button id="expenseExport" type="button" class="secondary">Exportar despesas</button></div><h2>Despesas cadastradas</h2><div class="tablewrap"><table><thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Tipo</th><th class="num">Valor</th><th>Ações</th></tr></thead><tbody id="expensesList"></tbody></table></div></section>
+</section>
+<section id="activityView" class="hidden">
+  <div class="toolbar">
+    <button id="activityBack" type="button" class="secondary">← Voltar ao painel</button>
+    <span class="muted" style="font-size:13px">ADMINISTRAÇÃO • HISTÓRICO DE ATIVIDADES</span>
+  </div>
+  <section class="panel">
+    <div class="toolbar" style="justify-content:space-between;align-items:center">
+      <h2 style="margin:0">Histórico de atividades</h2>
+      <button id="activityReload" type="button" class="secondary">Atualizar</button>
+    </div>
+    <p class="muted">Registro automático de alterações em pedidos, pagamentos, despesas, funcionamento da loja e produtos. Os dados são gravados pelo banco e somente o administrador autorizado pode consultar este histórico.</p>
+    <div class="toolbar">
+      <div><label for="activityFrom">De</label><input id="activityFrom" type="date"></div>
+      <div><label for="activityTo">Até</label><input id="activityTo" type="date"></div>
+      <button id="activityFilter" type="button">Filtrar período</button>
+    </div>
+    <p id="activityMessage" class="status" aria-live="polite">Carregue o histórico para consultar as alterações registradas.</p>
+    <div class="tablewrap">
+      <table class="activity-table">
+        <thead><tr><th>Data e hora</th><th>Administrador</th><th>Ação</th><th>Resumo</th><th>Antes / depois</th></tr></thead>
+        <tbody id="activityList"><tr><td colspan="5" class="empty">Nenhum histórico carregado.</td></tr></tbody>
+      </table>
+    </div>
+  </section>
 </section>
 </section></main>
 <script>
@@ -489,6 +515,64 @@ document.addEventListener('visibilitychange',()=>{
  refreshDashboardData();
  if(!$('dashboard').classList.contains('hidden')&&!$('mainDashboardView').classList.contains('hidden'))refreshPrintJobs(true);
 });
+
+
+const ACTIVITY_ACTION_LABELS={
+ order_status_changed:'Status do pedido alterado',
+ order_payment_changed:'Pagamento atualizado',
+ order_updated:'Pedido atualizado',
+ expense_created:'Despesa cadastrada',
+ expense_updated:'Despesa alterada',
+ expense_deleted:'Despesa excluída',
+ store_settings_updated:'Funcionamento atualizado',
+ product_created:'Produto cadastrado',
+ product_updated:'Produto alterado',
+ product_deleted:'Produto excluído'
+};
+const ACTIVITY_ENTITY_LABELS={order:'Pedido',expense:'Despesa',store_settings:'Funcionamento da loja',product:'Produto'};
+async function loadActivityLog(){
+ const btn=$('activityReload');
+ if(btn){btn.disabled=true;btn.textContent='Consultando...'}
+ $('activityMessage').textContent='Consultando o histórico...';
+ try{
+  const from=$('activityFrom').value||null,to=$('activityTo').value||null;
+  if(from&&to&&from>to){$('activityMessage').textContent='A data inicial não pode ser posterior à data final.';return}
+  const {data,error}=await db.rpc('admin_list_activity_log',{
+   p_limit:300,p_from:from,p_to:to
+  });
+  if(error)throw error;
+  const rows=data||[];
+  $('activityList').innerHTML=rows.map(row=>{
+   const before=JSON.stringify(row.old_data??null,null,2);
+   const after=JSON.stringify(row.new_data??null,null,2);
+   const details=esc(JSON.stringify({antes:row.old_data??null,depois:row.new_data??null},null,2));
+   const when=row.created_at?new Date(row.created_at).toLocaleString('pt-BR'):'—';
+   const action=ACTIVITY_ACTION_LABELS[row.action]||row.action||'Alteração';
+   const entity=ACTIVITY_ENTITY_LABELS[row.entity_type]||row.entity_type||'Registro';
+   const actor=row.actor_email||'Administrador';
+   return '<tr><td>'+esc(when)+'</td><td>'+esc(actor)+'</td><td>'+esc(action)+'</td><td><strong>'+esc(entity)+'</strong><br><span class="muted">'+esc(row.summary||'—')+'</span></td><td><details class="activity-details"><summary>Ver detalhes</summary><pre>'+details+'</pre></details></td></tr>';
+  }).join('')||'<tr><td colspan="5" class="empty">Nenhuma atividade encontrada neste período.</td></tr>';
+  $('activityMessage').textContent='Exibindo '+rows.length+' registro(s). O histórico retorna até 300 atividades por consulta.';
+ }catch(err){
+  console.error('Erro ao carregar histórico de atividades:',err);
+  $('activityList').innerHTML='<tr><td colspan="5" class="empty">Não foi possível carregar o histórico.</td></tr>';
+  $('activityMessage').textContent='Falha ao consultar o histórico. Verifique a conexão e a autorização administrativa.';
+ }finally{
+  if(btn){btn.disabled=false;btn.textContent='Atualizar'}
+ }
+}
+$('activityOpen').addEventListener('click',async()=>{
+ $('mainDashboardView').classList.add('hidden');
+ $('expensesView').classList.add('hidden');
+ $('activityView').classList.remove('hidden');
+ await loadActivityLog();
+});
+$('activityBack').addEventListener('click',()=>{
+ $('activityView').classList.add('hidden');
+ $('mainDashboardView').classList.remove('hidden');
+});
+$('activityReload').addEventListener('click',loadActivityLog);
+$('activityFilter').addEventListener('click',loadActivityLog);
 
 let allExpenses=[];
 function expenseRange(){const from=$('expenseFrom').value,to=$('expenseTo').value,cat=$('expenseCategoryFilter').value;return allExpenses.filter(x=>(!from||x.expense_date>=from)&&(!to||x.expense_date<=to)&&(!cat||x.category===cat))}
