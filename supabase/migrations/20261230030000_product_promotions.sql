@@ -117,7 +117,7 @@ DECLARE
   v_requested_count integer;
   v_valid_count integer;
   v_checkout_at timestamptz := now();
-  v_items jsonb;
+  v_priced_items jsonb;
 BEGIN
   IF NOT COALESCE(private.store_accepts_orders(), false) THEN
     RAISE EXCEPTION 'A loja está fechada e não está recebendo pedidos no momento.'
@@ -151,10 +151,27 @@ BEGIN
     RAISE EXCEPTION 'Quantidade de produto inválida';
   END IF;
 
-  SELECT COUNT(*),
-         COALESCE(SUM(pricing.final_unit_price * (x.item->>'quantity')::integer), 0)
-    INTO v_valid_count, v_subtotal
-  FROM pg_catalog.jsonb_array_elements(p_items) AS x(item)
+  SELECT
+    COUNT(*),
+    COALESCE(SUM(pricing.final_unit_price * (x.item->>'quantity')::integer), 0),
+    COALESCE(
+      pg_catalog.jsonb_agg(
+        pg_catalog.jsonb_build_object(
+          'product_id', p.id,
+          'product_name', p.name,
+          'quantity', (x.item->>'quantity')::integer,
+          'unit_price', pricing.final_unit_price,
+          'line_total', pricing.final_unit_price * (x.item->>'quantity')::integer,
+          'original_unit_price', p.price,
+          'discount_amount', (p.price - pricing.final_unit_price) * (x.item->>'quantity')::integer,
+          'promotion_id', promo.id,
+          'promotion_title', promo.title
+        ) ORDER BY x.ordinality
+      ),
+      '[]'::jsonb
+    )
+  INTO v_valid_count, v_subtotal, v_priced_items
+  FROM pg_catalog.jsonb_array_elements(p_items) WITH ORDINALITY AS x(item, ordinality)
   JOIN public.products p
     ON p.id = (x.item->>'product_id')::uuid
    AND p.available IS TRUE
@@ -207,59 +224,31 @@ BEGIN
   )
   SELECT
     v_order_id,
-    p.id,
-    p.name,
-    (x.item->>'quantity')::integer,
-    pricing.final_unit_price,
-    pricing.final_unit_price * (x.item->>'quantity')::integer,
-    promo.id,
-    promo.title,
-    p.price,
-    (p.price - pricing.final_unit_price) * (x.item->>'quantity')::integer
-  FROM pg_catalog.jsonb_array_elements(p_items) AS x(item)
-  JOIN public.products p
-    ON p.id = (x.item->>'product_id')::uuid
-   AND p.available IS TRUE
-   AND p.visible IS TRUE
-  LEFT JOIN LATERAL (
-    SELECT promo.id, promo.title, promo.discount_type, promo.discount_value
-    FROM public.product_promotions promo
-    WHERE promo.product_id = p.id
-      AND promo.is_active IS TRUE
-      AND promo.starts_at <= v_checkout_at
-      AND promo.ends_at > v_checkout_at
-    ORDER BY promo.starts_at DESC, promo.created_at DESC
-    LIMIT 1
-  ) promo ON TRUE
-  CROSS JOIN LATERAL (
-    SELECT CASE
-      WHEN promo.id IS NULL THEN p.price
-      WHEN promo.discount_type = 'percentage'
-        THEN pg_catalog.round(p.price * (100 - promo.discount_value) / 100, 2)
-      WHEN promo.discount_type = 'fixed_price' AND promo.discount_value < p.price
-        THEN promo.discount_value
-      ELSE p.price
-    END::numeric(12,2) AS final_unit_price
-  ) pricing;
+    priced.product_id,
+    priced.product_name,
+    priced.quantity,
+    priced.unit_price,
+    priced.line_total,
+    priced.promotion_id,
+    priced.promotion_title,
+    priced.original_unit_price,
+    priced.discount_amount
+  FROM pg_catalog.jsonb_to_recordset(v_priced_items) AS priced(
+    product_id uuid,
+    product_name text,
+    quantity integer,
+    unit_price numeric,
+    line_total numeric,
+    original_unit_price numeric,
+    discount_amount numeric,
+    promotion_id uuid,
+    promotion_title text
+  );
 
   INSERT INTO public.print_jobs (order_id, status)
   VALUES (v_order_id, 'pending');
 
-  SELECT pg_catalog.jsonb_agg(
-    pg_catalog.jsonb_build_object(
-      'product_id', oi.product_id,
-      'product_name', oi.product_name,
-      'quantity', oi.quantity,
-      'unit_price', oi.unit_price,
-      'line_total', oi.line_total,
-      'original_unit_price', oi.original_unit_price,
-      'discount_amount', oi.discount_amount,
-      'promotion_title', oi.promotion_title
-    ) ORDER BY oi.product_name
-  )
-  INTO v_items
-  FROM public.order_items oi
-  WHERE oi.order_id = v_order_id;
+  v_items := v_priced_items;
 
   RETURN pg_catalog.jsonb_build_object(
     'success', true,
