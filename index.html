@@ -257,12 +257,16 @@
     .product-card:hover { transform: translateY(-3px); border-color: #ecc19f; box-shadow: var(--shadow); }
     .product-art {
       position: relative;
-      min-height: 110px;
+      min-height: 150px;
       display: grid;
       place-items: center;
       overflow: hidden;
       background: linear-gradient(135deg, #fff0e3, #ffe1c5);
     }
+    .product-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .product-ingredients { margin: 6px 0 0; color: var(--muted); font-size: .72rem; line-height: 1.4; }
+    .sold-out-badge { position: absolute; z-index: 2; top: 10px; right: 10px; padding: 5px 9px; border-radius: 999px; background: #a3211b; color: #fff; font-size: .68rem; font-weight: 900; letter-spacing: .04em; }
+    .btn-add.sold-out { background: #8b929a; cursor: not-allowed; opacity: .9; }
     .product-art::before, .product-art::after { content: ""; position: absolute; border-radius: 50%; border: 1px solid rgba(201,90,10,.10); }
     .product-art::before { width: 140px; height: 140px; right: -28px; top: -64px; }
     .product-art::after { width: 100px; height: 100px; left: -28px; bottom: -53px; }
@@ -387,7 +391,7 @@
       .menu-heading { align-items: start; }
       .menu-count { padding-top: 9px; font-size: .73rem; }
       .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-      .product-art { min-height: 87px; }
+      .product-art { min-height: 108px; }
       .product-emoji { font-size: 2.45rem; }
       .product-content { padding: 11px; }
       .product-title { font-size: .89rem; }
@@ -720,92 +724,43 @@
 
 
     // Catálogo original: 38 produtos, categorias, descrições e preços preservados.
-    let produtos = [
-      { id: 1, categoria: 'Burgers', nome: 'Topadão Duplo', preco: 52.90, desc: '4 hambúrguer, 4 salsichas, 4 ovos, 4 presunto, 4 queijo, bacon, frango desfiado, calabresa, cheddar, tomate e alface' },
-      { id: 2, categoria: 'Burgers', nome: 'Topadão', preco: 39.90, desc: '2 hambúrguer, 2 salsichas, 2 ovos, 2 presunto, 2 queijo, bacon, frango desfiado, calabresa, cheddar, tomate e alface' },
-      { id: 3, categoria: 'Burgers', nome: 'X - Tudo', preco: 18.90, desc: 'Hambúrguer, salsicha, ovo, presunto, queijo, bacon, calabresa, cheddar, tomate e alface' },
-      { id: 4, categoria: 'Burgers', nome: 'X - bacon', preco: 18.90, desc: 'Hambúrguer, bacon, presunto, queijo, cheddar, tomate e alface' },
-      { id: 5, categoria: 'Burgers', nome: 'Queijo Duplo', preco: 18.00, desc: 'Hambúrguer, 2 presunto, 2 queijo, tomate, alface e cheddar' },
-      { id: 6, categoria: 'Burgers', nome: 'X - Frango', preco: 17.00, desc: 'Hambúrguer, frango desfiado, milho com ervilha, queijo, presunto, tomate, alface e cheddar' },
-      { id: 7, categoria: 'Burgers', nome: 'X - Calabresa', preco: 17.00, desc: 'Hambúrguer, calabresa, presunto, queijo, tomate, alface e cheddar' },
-      { id: 8, categoria: 'Burgers', nome: 'Minuano', preco: 17.00, desc: 'Hambúrguer, ovo, presunto, queijo, tomate, alface e cheddar' },
-      { id: 9, categoria: 'Burgers', nome: 'X - Burguer', preco: 13.00, desc: 'Hambúrguer, presunto, queijo, tomate, alface e cheddar' },
-      { id: 10, categoria: 'Burgers', nome: 'Americano', preco: 11.00, desc: 'Presunto, queijo, ovo, tomate, alface e cheddar' },
-      { id: 11, categoria: 'Burgers', nome: 'Misto Quente', preco: 8.00, desc: 'Presunto, queijo e cheddar' },
-      { id: 12, categoria: 'Burgers Caseiros', nome: 'X - Tudo Caseiro', preco: 22.00, desc: 'Hambúrguer caseiro, salsicha, ovo, presunto, queijo, bacon, calabresa, cheddar, tomate e alface' },
-      { id: 13, categoria: 'Burgers Caseiros', nome: 'X - Bacon Caseiro', preco: 20.00, desc: 'Hambúrguer caseiro, bacon, presunto, queijo, cheddar, tomate e alface' },
-      { id: 14, categoria: 'Burgers Caseiros', nome: 'X - Burguer Caseiro', preco: 16.90, desc: 'Hambúrguer caseiro, presunto, queijo, tomate, alface e cheddar' },
-      { id: 15, categoria: 'Passaportes', nome: 'Passaporte de Carne', preco: 14.00, desc: 'Carne moída, salsicha, milho e ervilha' },
-      { id: 16, categoria: 'Passaportes', nome: 'Passaporte de Frango', preco: 14.00, desc: 'Frango desfiado, salsicha, milho e ervilha' },
-      { id: 17, categoria: 'Passaportes', nome: 'Passaporte de Misto', preco: 16.00, desc: 'Carne e frango, salsicha, milho e ervilha' },
-      { id: 18, categoria: 'Porções', nome: 'Batata Frita Grande', preco: 23.90, desc: 'Batata frita, calabresa e cheddar' },
-      { id: 19, categoria: 'Porções', nome: 'Batata Frita Pequena', preco: 11.00, desc: 'Batata frita e cheddar' },
-      { id: 20, categoria: 'Porções', nome: 'Batata Frita Minizinha', preco: 6.00, desc: 'Batata frita, ketchup e queijo ralado' },
-      { id: 21, categoria: 'Pasteis', nome: 'Pastel de Carne', preco: 6.00, desc: 'Recheio de carne moída' },
-      { id: 22, categoria: 'Pasteis', nome: 'Pastel de Frango', preco: 6.00, desc: 'Recheio de frango desfiado' },
-      { id: 23, categoria: 'Pasteis', nome: 'Pastel de Queijo', preco: 6.00, desc: 'Recheio de queijo coalho derretido' },
-      { id: 24, categoria: 'Pasteis', nome: 'Pastel de Misto', preco: 6.00, desc: 'Recheio de presunto e queijo' },
-      { id: 25, categoria: 'Pasteis', nome: 'Pastel de Frango com Queijo', preco: 8.00, desc: 'Frango desfiado com queijo coalho' },
-      { id: 26, categoria: 'Pasteis', nome: 'Pastel de Carne com Queijo', preco: 8.00, desc: 'Carne moída com queijo coalho ' },
-      { id: 27, categoria: 'Bebidas', nome: 'Coca - Cola em lata 350ml', preco: 5.00, desc: 'Lata 350ml' },
-      { id: 28, categoria: 'Bebidas', nome: 'Caçulinha', preco: 3.00, desc: 'Refrigerante caçulinha' },
-      { id: 29, categoria: 'Bebidas', nome: 'Pepsi 1L', preco: 7.00, desc: 'Garrafa 1 Litro' },
-      { id: 30, categoria: 'Bebidas', nome: 'Antartica 1L', preco: 7.00, desc: 'Guaraná Antarctica 1 Litro' },
-      { id: 31, categoria: 'Bebidas', nome: 'Coca - Cola 2L', preco: 12.00, desc: 'Garrafa 2 Litros' },
-      { id: 32, categoria: 'Bebidas', nome: 'Fanta Laranja 2L', preco: 12.00, desc: 'Garrafa 2 Litros' },
-      { id: 33, categoria: 'Bebidas', nome: 'Pepsi 2L', preco: 10.00, desc: 'Garrafa 2 Litros' },
-      { id: 34, categoria: 'Bebidas', nome: 'Antartica 2L', preco: 10.00, desc: 'Guaraná Antarctica 2 Litros' },
-      { id: 35, categoria: 'Combos', nome: 'Combo Topadão Individual', preco: 49.90, desc: 'Acompanha topadão normal, batata mini e refrigerante pequeno' },
-      { id: 36, categoria: 'Combos', nome: 'Combo X-burguer + Batata Mini + Caçulinha', preco: 21.90, desc: 'X-burguer padrão, batata mini e um refrigerante caçulinha' },
-      { id: 37, categoria: 'Combos', nome: 'Combo X-Tudo + Batata Pequena + Refri em Lata', preco: 32.90, desc: 'X-Tudo completo, batata frita pequena e refri em lata 350ml' },
-      { id: 38, categoria: 'Combos', nome: 'Combo 2 X-Frango + Batata Grande', preco: 52.90, desc: '2 sanduíches X-Frango e uma porção de batata frita grande' }
-    ];
+    let produtos = [];
 
 async function carregarProdutosSupabase() {
-  try {
-    const { data, error } = await supabaseClient
-      .from('products')
-      .select('id, name, category, description, price, available')
-      .eq('available', true);
+      try {
+        const { data, error } = await supabaseClient
+          .from('products')
+          .select('id, name, category, description, ingredients, price, available, visible, image_url, display_order')
+          .eq('visible', true)
+          .order('display_order', { ascending: true })
+          .order('name', { ascending: true });
 
-    if (error) throw error;
+        if (error) throw error;
 
-    if (!data || data.length !== 38) {
-      throw new Error('Quantidade de produtos diferente do esperado.');
-    }
+        produtos = (data || []).map(item => ({
+          id: item.id,
+          dbId: item.id,
+          categoria: item.category,
+          nome: item.name,
+          desc: item.description || '',
+          ingredientes: item.ingredients || '',
+          preco: Number(item.price),
+          available: item.available === true,
+          image_url: item.image_url || null
+        }));
 
-    const normalizar = texto =>
-      String(texto).trim().toLocaleLowerCase('pt-BR');
-
-    produtos = data.map(item => {
-      const original = produtos.find(p =>
-        normalizar(p.nome) === normalizar(item.name)
-      );
-
-      if (!original) {
-        throw new Error(`Produto não encontrado no catálogo: ${item.name}`);
+        criarCategorias();
+        renderizarProdutos();
+        atualizarCarrinho();
+        console.log('Cardápio dinâmico carregado do Supabase:', produtos.length);
+      } catch (error) {
+        console.error('Erro ao carregar cardápio:', error);
+        produtos = [];
+        criarCategorias();
+        renderizarProdutos();
+        mostrarToast('Não foi possível carregar o cardápio.');
       }
-
-      return {
-        ...original,
-        dbId: item.id,
-        nome: item.name,
-        categoria: item.category,
-        desc: item.description || original.desc,
-        preco: Number(item.price)
-      };
-    });
-
-    criarCategorias();
-    renderizarProdutos();
-    atualizarCarrinho();
-
-    console.log('Cardápio carregado do Supabase:', produtos.length);
-  } catch (error) {
-    console.error('Erro ao carregar cardápio:', error);
-    mostrarToast('Não foi possível atualizar o cardápio.');
-  }
-}
+    }
 
     const ordemCategorias = ['Burgers', 'Burgers Caseiros', 'Passaportes', 'Porções', 'Pasteis', 'Bebidas', 'Combos'];
     const nomesCategorias = { 'Burgers': 'Burgers', 'Burgers Caseiros': 'Burgers caseiros', 'Passaportes': 'Passaportes', 'Porções': 'Porções', 'Pasteis': 'Pastéis', 'Bebidas': 'Bebidas', 'Combos': 'Combos' };
@@ -946,9 +901,13 @@ async function carregarProdutosSupabase() {
     }
 
     function criarCategorias() {
-      const categorias = ['Todos', ...ordemCategorias];
+      const existentes = [...new Set(produtos.map(p => p.categoria).filter(Boolean))];
+      const preferidas = ordemCategorias.filter(cat => existentes.includes(cat));
+      const adicionais = existentes.filter(cat => !ordemCategorias.includes(cat)).sort((a,b) => a.localeCompare(b,'pt-BR'));
+      const categorias = ['Todos', ...preferidas, ...adicionais];
+      if (categoriaAtiva !== 'Todos' && !existentes.includes(categoriaAtiva)) categoriaAtiva = 'Todos';
       categoryNav.innerHTML = categorias.map(cat => {
-        const rotulo = cat === 'Todos' ? 'Todos' : nomesCategorias[cat];
+        const rotulo = cat === 'Todos' ? 'Todos' : (nomesCategorias[cat] || cat);
         return `<button class="category-btn ${cat === categoriaAtiva ? 'active' : ''}" type="button" data-category="${escaparHTML(cat)}" aria-pressed="${cat === categoriaAtiva}">${escaparHTML(rotulo)}</button>`;
       }).join('');
       categoryNav.querySelectorAll('button').forEach(botao => {
@@ -974,25 +933,43 @@ async function carregarProdutosSupabase() {
         return;
       }
 
-      menuContainer.innerHTML = filtrados.map(produto => `
-        <article class="product-card">
-          <div class="product-art" aria-hidden="true"><span class="product-emoji">${emojisCategorias[produto.categoria] || '🍽️'}</span></div>
-          <div class="product-content">
-            <span class="product-category">${escaparHTML(nomesCategorias[produto.categoria] || produto.categoria)}</span>
-            <h3 class="product-title">${escaparHTML(produto.nome)}</h3>
-            <p class="product-desc">${escaparHTML(produto.desc)}</p>
-            <div class="product-bottom">
-              <span class="product-price">${moeda(produto.preco)}</span>
-              <button class="btn-add" type="button" onclick="adicionarAoCarrinho(${produto.id})" aria-label="Adicionar ${escaparHTML(produto.nome)} ao carrinho">+ Adicionar</button>
+      menuContainer.innerHTML = filtrados.map(produto => {
+        const imagemPermitida = typeof produto.image_url === 'string' &&
+          produto.image_url.startsWith(SUPABASE_URL + '/storage/v1/object/public/product-images/');
+        const imagem = imagemPermitida
+          ? `<img class="product-photo" src="${escaparHTML(produto.image_url)}" alt="" loading="lazy" onerror="this.style.display='none'">`
+          : `<span class="product-emoji">${emojisCategorias[produto.categoria] || '🍽️'}</span>`;
+        const ingredientes = produto.ingredientes
+          ? `<p class="product-ingredients"><strong>Ingredientes:</strong> ${escaparHTML(produto.ingredientes)}</p>`
+          : '';
+        const acao = produto.available
+          ? `<button class="btn-add" type="button" onclick="adicionarAoCarrinho(${JSON.stringify(produto.id)})" aria-label="Adicionar ${escaparHTML(produto.nome)} ao carrinho">+ Adicionar</button>`
+          : '<button class="btn-add sold-out" type="button" disabled>Esgotado</button>';
+        return `
+          <article class="product-card">
+            <div class="product-art">${imagem}${!produto.available ? '<span class="sold-out-badge">ESGOTADO</span>' : ''}</div>
+            <div class="product-content">
+              <span class="product-category">${escaparHTML(nomesCategorias[produto.categoria] || produto.categoria)}</span>
+              <h3 class="product-title">${escaparHTML(produto.nome)}</h3>
+              <p class="product-desc">${escaparHTML(produto.desc)}</p>
+              ${ingredientes}
+              <div class="product-bottom">
+                <span class="product-price">${moeda(produto.preco)}</span>
+                ${acao}
+              </div>
             </div>
-          </div>
-        </article>
-      `).join('');
+          </article>
+        `;
+      }).join('');
     }
 
     function adicionarAoCarrinho(id) {
       const produto = produtos.find(item => item.id === id);
       if (!produto) return;
+      if (!produto.available) {
+        mostrarToast('Este produto está esgotado no momento.');
+        return;
+      }
       const existente = carrinho.find(item => item.id === id);
       if (existente) existente.qtd += 1;
       else carrinho.push({ ...produto, qtd: 1 });
@@ -1034,9 +1011,9 @@ async function carregarProdutosSupabase() {
             <span style="display:block;color:#76685d;font-size:.72rem;margin-top:2px">${moeda(item.preco)} cada</span>
           </div>
           <div class="qty-controls" aria-label="Quantidade de ${escaparHTML(item.nome)}">
-            <button type="button" onclick="alterarQuantidade(${item.id}, -1)" aria-label="Diminuir quantidade">−</button>
+            <button type="button" onclick="alterarQuantidade(${JSON.stringify(item.id)}, -1)" aria-label="Diminuir quantidade">−</button>
             <span class="qty-value">${item.qtd}</span>
-            <button type="button" onclick="alterarQuantidade(${item.id}, 1)" aria-label="Aumentar quantidade">+</button>
+            <button type="button" onclick="alterarQuantidade(${JSON.stringify(item.id)}, 1)" aria-label="Aumentar quantidade">+</button>
           </div>
         </div>
       `).join('');
