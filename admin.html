@@ -605,15 +605,9 @@ async function registerOrderRefund(id){
 }
 async function saveOrderPayment(id){
  const status=$('paymentStatusInput')?.value,method=$('paymentMethodInput')?.value,order=allOrders.find(x=>x.id===id);if(!order)return;
- if(!['unrecorded','pending','paid','refunded'].includes(status)){alert('Situação de pagamento inválida.');return}
+ if(!['unrecorded','pending','paid'].includes(status)){alert('Para registrar uma devolução, utilize a seção Registrar devolução.');return}
  if(status==='paid'&&!method){alert('Selecione a forma de pagamento antes de marcar como pago.');return}
- const updates={payment_status:status,payment_method:method||null};
- if(status==='refunded'){
-  const mode=$('refundModeInput')?.value||'full';
-  const amount=mode==='full'?Number(order.total||0):Number($('refundAmountInput')?.value||0);
-  if(!Number.isFinite(amount)||amount<=0||amount>Number(order.total||0)){alert('Informe um valor maior que zero e que não ultrapasse o total do pedido.');return}
-  updates.refunded_amount=Number(amount.toFixed(2));
- }else{updates.refunded_amount=0;}
+ const updates={payment_status:status,payment_method:method||null,refunded_amount:0};
  const button=document.querySelector('[data-payment-save="'+id+'"]');if(button){button.disabled=true;button.textContent='Salvando...'}
  if(status==='paid'&&order.payment_status!=='paid')updates.paid_at=new Date().toISOString();
  if(status==='unrecorded'||status==='pending')updates.paid_at=null;
