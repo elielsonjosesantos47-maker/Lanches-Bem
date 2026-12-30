@@ -942,7 +942,7 @@ async function carregarProdutosSupabase() {
           ? `<p class="product-ingredients"><strong>Ingredientes:</strong> ${escaparHTML(produto.ingredientes)}</p>`
           : '';
         const acao = produto.available
-          ? `<button class="btn-add" type="button" onclick="adicionarAoCarrinho(${JSON.stringify(produto.id)})" aria-label="Adicionar ${escaparHTML(produto.nome)} ao carrinho">+ Adicionar</button>`
+          ? `<button class="btn-add" type="button" onclick='adicionarAoCarrinho(${JSON.stringify(produto.id)})' aria-label="Adicionar ${escaparHTML(produto.nome)} ao carrinho">+ Adicionar</button>`
           : '<button class="btn-add sold-out" type="button" disabled>Esgotado</button>';
         return `
           <article class="product-card">
@@ -1010,9 +1010,9 @@ async function carregarProdutosSupabase() {
             <span style="display:block;color:#76685d;font-size:.72rem;margin-top:2px">${moeda(item.preco)} cada</span>
           </div>
           <div class="qty-controls" aria-label="Quantidade de ${escaparHTML(item.nome)}">
-            <button type="button" onclick="alterarQuantidade(${JSON.stringify(item.id)}, -1)" aria-label="Diminuir quantidade">−</button>
+            <button type="button" onclick='alterarQuantidade(${JSON.stringify(item.id)}, -1)' aria-label="Diminuir quantidade">−</button>
             <span class="qty-value">${item.qtd}</span>
-            <button type="button" onclick="alterarQuantidade(${JSON.stringify(item.id)}, 1)" aria-label="Aumentar quantidade">+</button>
+            <button type="button" onclick='alterarQuantidade(${JSON.stringify(item.id)}, 1)' aria-label="Aumentar quantidade">+</button>
           </div>
         </div>
       `).join('');
