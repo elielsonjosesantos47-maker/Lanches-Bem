@@ -359,7 +359,7 @@ const SUPABASE_URL='https://tegldlnixhtfacutwupf.supabase.co';
 const SUPABASE_KEY='sb_publishable_mqt1p-fRc84gpdVzsxxt8w_4B-XGf-l';
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id), brl=n=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(Number(n)||0);
-let allOrders=[],allItems=[],allProducts=[],allPrintJobs=[],filteredOrders=[],filteredItems=[],selectedOrderDetailsId=null;
+let allOrders=[],allItems=[],allProducts=[],allPrintJobs=[],allRefunds=[],refundLedgerReady=false,filteredOrders=[],filteredItems=[],selectedOrderDetailsId=null;
 let managerProducts=[],promotionProducts=[],managerPromotions=[],promotionSchemaReady=false,productImagePreviewUrl=null,promotionImagePreviewUrl=null;let dailySalesChart=null,monthlySalesChart=null,hourlyOrdersChart=null,deliveryNeighborhoodChart=null;
 const ORDER_SELECT='id,order_number,daily_order_number,business_date,created_at,status,subtotal,total,customer_name,customer_phone,fulfillment_type,delivery_address,notes,delivery_fee,payment_status,payment_method,paid_at,refunded_amount';
 const ITEM_SELECT='id,order_id,product_id,product_name,quantity,unit_price,line_total';
@@ -450,13 +450,24 @@ function mergeRowsById(current,incoming){
  }
  return added.length?added.concat(current):current;
 }
+async function loadRefundLedger(){
+ const {data,error}=await db.from('order_refunds').select('id,order_id,amount,reason,created_at').order('created_at',{ascending:false});
+ if(error){
+  const missingLedger=error.code==='PGRST205'||error.code==='42P01'||(/order_refunds/i.test(error.message||'')&&/(schema cache|does not exist|not found)/i.test(error.message||''));
+  if(missingLedger){allRefunds=[];refundLedgerReady=false;return false}
+  throw error;
+ }
+ allRefunds=data||[];refundLedgerReady=true;return true;
+}
 async function loadData(){
  $('status').textContent='Carregando pedidos e produtos...';
  const [o,i,p,j]=await Promise.all([pages('orders',ORDER_SELECT,'created_at'),pages('order_items',ITEM_SELECT,'created_at'),db.from('products').select('id,name,category').order('name'),db.rpc('admin_list_print_jobs_monitoring')]);
  if(o.error)throw o.error;if(i.error)throw i.error;if(p.error)throw p.error;if(j.error)throw j.error;
  allOrders=o;allItems=i;allProducts=p.data||[];allPrintJobs=j.data||[];
+ await loadRefundLedger();
  lastFullDataSyncAt=Date.now();
  applyFilters();
+ if(!refundLedgerReady)$('status').textContent='Pedidos e produtos carregados. Registro de devoluções cumulativas aguardando atualização do banco.';
 }
 async function syncRecentData(){
  const cutoffDate=new Date(Date.now()-RECENT_SYNC_WINDOW_MS);
@@ -469,6 +480,7 @@ async function syncRecentData(){
   activeOlderIds.length?rowsByIds('orders',ORDER_SELECT,'id',activeOlderIds,'created_at'):Promise.resolve([])
  ]);
  const incomingOrders=[...new Map([...recentOrders,...olderActiveOrders].map(order=>[order.id,order])).values()];
+ await loadRefundLedger();
  const knownOrderIds=new Set(allOrders.map(order=>order.id));
  const newOrderIds=incomingOrders.filter(order=>!knownOrderIds.has(order.id)).map(order=>order.id);
  allOrders=mergeRowsById(allOrders,incomingOrders);
@@ -479,9 +491,9 @@ async function syncRecentData(){
  applyFilters();
 }
 function applyFilters(){
- const start=$('from').value?new Date($('from').value+'T00:00:00-03:00'):null;
- const end=$('to').value?new Date($('to').value+'T23:59:59.999-03:00'):null;
- filteredOrders=allOrders.filter(x=>!isCancelled(x.status)&&(!start||new Date(x.created_at)>=start)&&(!end||new Date(x.created_at)<=end));
+ const start=$('from').value||null;
+ const end=$('to').value||null;
+ filteredOrders=allOrders.filter(x=>!isCancelled(x.status)&&(!start||x.business_date>=start)&&(!end||x.business_date<=end));
  const ids=new Set(filteredOrders.map(x=>x.id));filteredItems=allItems.filter(x=>ids.has(x.order_id));
  render();
 }
@@ -489,13 +501,19 @@ function render(){
  const revenue=filteredOrders.reduce((s,x)=>s+Number(x.subtotal??x.total??0),0),units=filteredItems.reduce((s,x)=>s+Number(x.quantity||0),0);
  const delivery=filteredOrders.reduce((s,x)=>s+Number(x.delivery_fee||0),0);
  const total=filteredOrders.reduce((s,x)=>s+Number(x.total??(Number(x.subtotal||0)+Number(x.delivery_fee||0))),0);
- const start=$('from').value?new Date($('from').value+'T00:00:00-03:00'):null,end=$('to').value?new Date($('to').value+'T23:59:59.999-03:00'):null;
- const cancelled=allOrders.filter(x=>isCancelled(x.status)&&(!start||new Date(x.created_at)>=start)&&(!end||new Date(x.created_at)<=end));
+ const start=$('from').value||null,end=$('to').value||null;
+ const cancelled=allOrders.filter(x=>isCancelled(x.status)&&(!start||x.business_date>=start)&&(!end||x.business_date<=end));
  const cancelledTotal=cancelled.reduce((s,x)=>s+Number(x.total??(Number(x.subtotal||0)+Number(x.delivery_fee||0))),0);
  $('revenue').textContent=brl(revenue);$('orders').textContent=filteredOrders.length;$('units').textContent=units;$('ticket').textContent=brl(filteredOrders.length?revenue/filteredOrders.length:0);
  $('financeProducts').textContent=brl(revenue);$('financeDelivery').textContent=brl(delivery);$('financeTotal').textContent=brl(total);$('financeCancelled').textContent=brl(cancelledTotal);
- const paid=filteredOrders.filter(x=>x.payment_status==='paid'),pending=filteredOrders.filter(x=>x.payment_status==='pending'),refunded=filteredOrders.filter(x=>x.payment_status==='refunded'),unrecorded=filteredOrders.filter(x=>!x.payment_status||x.payment_status==='unrecorded');
- $('financeReceived').textContent=brl(paid.reduce((s,x)=>s+Number(x.total||0),0));$('financePending').textContent=brl(pending.reduce((s,x)=>s+Number(x.total||0),0));$('financeRefunded').textContent=brl(refunded.reduce((s,x)=>s+Number(x.refunded_amount||0),0));$('financeUnrecorded').textContent=unrecorded.length;
+ const paid=filteredOrders.filter(x=>x.payment_status==='paid'),pending=filteredOrders.filter(x=>x.payment_status==='pending'),unrecorded=filteredOrders.filter(x=>!x.payment_status||x.payment_status==='unrecorded');
+ const periodOrdersForRefund=allOrders.filter(x=>(!start||x.business_date>=start)&&(!end||x.business_date<=end));
+ const refundByOrder=new Map();allRefunds.forEach(x=>refundByOrder.set(x.order_id,(refundByOrder.get(x.order_id)||0)+Number(x.amount||0)));
+ const refundAmountFor=o=>Math.max(Number(o.refunded_amount||0),refundByOrder.get(o.id)||0);
+ const refundTotal=periodOrdersForRefund.reduce((sum,o)=>sum+refundAmountFor(o),0);
+ const paidGross=paid.reduce((sum,x)=>sum+Number(x.total||0),0);
+ const paidRefunds=paid.reduce((sum,o)=>sum+refundAmountFor(o),0);
+ $('financeReceived').textContent=brl(Math.max(0,paidGross-paidRefunds));$('financePending').textContent=brl(pending.reduce((s,x)=>s+Number(x.total||0),0));$('financeRefunded').textContent=brl(refundTotal);$('financeUnrecorded').textContent=unrecorded.length;
  $('financeNote').textContent=filteredOrders.length+' pedidos válidos • '+cancelled.length+' cancelados no período. Faturamento total = produtos + entrega; não representa lucro nem confirmação de pagamento.';
  const map=new Map(allProducts.map(p=>[p.id,{name:p.name,qty:0,value:0}]));
  filteredItems.forEach(it=>{let key=it.product_id;if(!map.has(key)){key='legacy:'+it.product_name;if(!map.has(key))map.set(key,{name:it.product_name||'Produto sem nome',qty:0,value:0})}const x=map.get(key);x.qty+=Number(it.quantity||0);x.value+=Number(it.line_total??(Number(it.quantity||0)*Number(it.unit_price||0)))});
@@ -518,7 +536,7 @@ function renderCharts(){
  const amount=o=>Number(o.total??(Number(o.subtotal||0)+Number(o.delivery_fee||0)));
  const dayMap=new Map(),monthMap=new Map(),hourMap=new Map(Array.from({length:24},(_,h)=>[h,0]));
  filteredOrders.forEach(o=>{
-  const d=new Date(o.created_at),day=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  const d=new Date(o.created_at),day=o.business_date||new Intl.DateTimeFormat('en-CA',{timeZone:'America/Maceio'}).format(d);
   const month=day.slice(0,7);dayMap.set(day,(dayMap.get(day)||0)+amount(o));monthMap.set(month,(monthMap.get(month)||0)+amount(o));hourMap.set(d.getHours(),(hourMap.get(d.getHours())||0)+1);
  });
  const days=[...dayMap.keys()].sort(),months=[...monthMap.keys()].sort();
@@ -576,19 +594,32 @@ function showOrderDetails(id){
  const o=allOrders.find(x=>x.id===id);if(!o)return;
  const items=allItems.filter(x=>x.order_id===id);
  $('orderDetails').classList.remove('hidden');
- $('orderDetails').innerHTML='<h3>Pedido #'+esc(formatOrderNumber(o))+'</h3><div class="details-grid"><p><b>Cliente:</b> '+esc(o.customer_name||'—')+'</p><p><b>Telefone:</b> '+esc(o.customer_phone||'—')+'</p><p><b>Tipo:</b> '+esc(o.fulfillment_type||'—')+'</p><p><b>Status:</b> '+esc(o.status||'—')+'</p><p><b>Impressão:</b> '+esc(printStatusLabel(printJobForOrder(id)?.status,printJobForOrder(id)))+'</p><p><b>Início da impressão:</b> '+esc(printJobForOrder(id)?.started_at?new Date(printJobForOrder(id).started_at).toLocaleString("pt-BR"):'—')+'</p>'+(isStalePrintJob(printJobForOrder(id))?'<p class="error"><b>Atenção:</b> Esta tarefa permanece em impressão há mais de 5 minutos. Confira o papel e a impressora antes de qualquer reprocessamento. O sistema não reimprime automaticamente.</p>':'')+'<p><b>Tentativas de impressão:</b> '+Number(printJobForOrder(id)?.attempts||0)+'</p><p><b>Impresso em:</b> '+esc(printJobForOrder(id)?.printed_at?new Date(printJobForOrder(id).printed_at).toLocaleString("pt-BR"):'—')+'</p><p><b>Último erro:</b> '+esc(printJobForOrder(id)?.last_error||'—')+'</p><p><b>Endereço:</b> '+esc(o.delivery_address||'Não informado')+'</p><p><b>Observações:</b> '+esc(o.notes||'Nenhuma')+'</p><p><b>Subtotal:</b> '+brl(o.subtotal)+'</p><p><b>Taxa de entrega:</b> '+brl(o.delivery_fee)+'</p><p><b>Total:</b> '+brl(o.total)+'</p><p><b>Pagamento:</b> '+esc(paymentStatusLabel(o.payment_status))+'</p><p><b>Forma:</b> '+esc(paymentMethodLabel(o.payment_method))+'</p><p><b>Recebido em:</b> '+esc(o.paid_at?new Date(o.paid_at).toLocaleString("pt-BR"):'—')+'</p><p><b>Valor estornado:</b> '+brl(o.refunded_amount||0)+'</p></div><div class="details" style="margin-top:12px"><h3>Atualizar pagamento</h3><div class="details-grid"><label>Situação do pagamento<select id="paymentStatusInput"><option value="unrecorded" '+((o.payment_status||'unrecorded')==='unrecorded'?'selected':'')+'>Não conferido</option><option value="pending" '+(o.payment_status==='pending'?'selected':'')+'>Pendente</option><option value="paid" '+(o.payment_status==='paid'?'selected':'')+'>Pago</option><option value="refunded" '+(o.payment_status==='refunded'?'selected':'')+'>Estornado</option></select></label><label>Forma de pagamento<select id="paymentMethodInput"><option value="">Não informada</option><option value="pix" '+(o.payment_method==='pix'?'selected':'')+'>Pix</option><option value="cash" '+(o.payment_method==='cash'?'selected':'')+'>Dinheiro</option><option value="debit_card" '+(o.payment_method==='debit_card'?'selected':'')+'>Cartão de débito</option><option value="credit_card" '+(o.payment_method==='credit_card'?'selected':'')+'>Cartão de crédito</option><option value="other" '+(o.payment_method==='other'?'selected':'')+'>Outro</option></select></label></div><div id="refundControls" style="margin-top:10px"><label>Valor do estorno<select id="refundModeInput"><option value="full" '+(Number(o.refunded_amount||0)>=Number(o.total||0)&&Number(o.refunded_amount||0)>0?'selected':'')+'>Estorno total</option><option value="partial" '+(Number(o.refunded_amount||0)>0&&Number(o.refunded_amount||0)<Number(o.total||0)?'selected':'')+'>Outro valor (parcial)</option></select></label><label id="refundAmountWrap" style="display:none;margin-top:8px">Valor a estornar (R$)<input id="refundAmountInput" type="number" min="0.01" step="0.01" value="'+Number(o.refunded_amount||0).toFixed(2)+'"></label><p id="refundHelp" class="muted">O estorno total considera o valor integral do pedido.</p></div><button type="button" style="margin-top:10px" data-payment-save="'+o.id+'">Salvar pagamento</button></div><h3 style="margin-top:12px">Itens do pedido</h3>'+(items.length?'<ul>'+items.map(i=>'<li>'+esc(i.product_name)+' — '+Number(i.quantity)+' × '+brl(i.unit_price)+' = '+brl(i.line_total)+'</li>').join('')+'</ul>':'<p>Nenhum item encontrado.</p>');
+ $('orderDetails').innerHTML='<h3>Pedido #'+esc(formatOrderNumber(o))+'</h3><div class="details-grid"><p><b>Cliente:</b> '+esc(o.customer_name||'—')+'</p><p><b>Telefone:</b> '+esc(o.customer_phone||'—')+'</p><p><b>Tipo:</b> '+esc(o.fulfillment_type||'—')+'</p><p><b>Status:</b> '+esc(o.status||'—')+'</p><p><b>Impressão:</b> '+esc(printStatusLabel(printJobForOrder(id)?.status,printJobForOrder(id)))+'</p><p><b>Início da impressão:</b> '+esc(printJobForOrder(id)?.started_at?new Date(printJobForOrder(id).started_at).toLocaleString("pt-BR"):'—')+'</p>'+(isStalePrintJob(printJobForOrder(id))?'<p class="error"><b>Atenção:</b> Esta tarefa permanece em impressão há mais de 5 minutos. Confira o papel e a impressora antes de qualquer reprocessamento. O sistema não reimprime automaticamente.</p>':'')+'<p><b>Tentativas de impressão:</b> '+Number(printJobForOrder(id)?.attempts||0)+'</p><p><b>Impresso em:</b> '+esc(printJobForOrder(id)?.printed_at?new Date(printJobForOrder(id).printed_at).toLocaleString("pt-BR"):'—')+'</p><p><b>Último erro:</b> '+esc(printJobForOrder(id)?.last_error||'—')+'</p><p><b>Endereço:</b> '+esc(o.delivery_address||'Não informado')+'</p><p><b>Observações:</b> '+esc(o.notes||'Nenhuma')+'</p><p><b>Subtotal:</b> '+brl(o.subtotal)+'</p><p><b>Taxa de entrega:</b> '+brl(o.delivery_fee)+'</p><p><b>Total:</b> '+brl(o.total)+'</p><p><b>Pagamento:</b> '+esc(paymentStatusLabel(o.payment_status))+'</p><p><b>Forma:</b> '+esc(paymentMethodLabel(o.payment_method))+'</p><p><b>Recebido em:</b> '+esc(o.paid_at?new Date(o.paid_at).toLocaleString("pt-BR"):'—')+'</p><p><b>Valor estornado:</b> '+brl(o.refunded_amount||0)+'</p></div><div class="details" style="margin-top:12px"><h3>Registrar devolução</h3><p class="muted">Estornos anteriores: '+brl(o.refunded_amount||0)+' de '+brl(o.total||0)+'. Novas devoluções são acumuladas.</p>'+(refundLedgerReady?'':'<p class="muted">Registro indisponível até a atualização do banco de dados.</p>')+'<label>Valor desta devolução (R$)<input id="refundAmountInput" type="number" min="0.01" step="0.01" '+(refundLedgerReady?'':'disabled')+' max="'+Math.max(0,Number(o.total||0)-Number(o.refunded_amount||0)).toFixed(2)+'" placeholder="0,00"></label><label>Motivo<input id="refundReasonInput" maxlength="240" placeholder="Ex.: item indisponível" '+(refundLedgerReady?'':'disabled')+'></label><button type="button" data-refund-add="'+o.id+'" style="margin-top:8px" '+(refundLedgerReady?'':'disabled')+'>Registrar estorno</button><div class="muted" style="margin-top:8px">'+(allRefunds.filter(r=>r.order_id===o.id).map(r=>new Date(r.created_at).toLocaleString('pt-BR')+' — '+brl(r.amount)+' — '+esc(r.reason||'Sem motivo')).join('<br>')||'Nenhum estorno registrado')+'</div></div><div class="details" style="margin-top:12px"><h3>Atualizar pagamento</h3><div class="details-grid"><label>Situação do pagamento<select id="paymentStatusInput"><option value="unrecorded" '+((o.payment_status||'unrecorded')==='unrecorded'?'selected':'')+'>Não conferido</option><option value="pending" '+(o.payment_status==='pending'?'selected':'')+'>Pendente</option><option value="paid" '+(o.payment_status==='paid'?'selected':'')+'>Pago</option><option value="refunded" disabled '+(o.payment_status==='refunded'?'selected':'')+'>Estornado (por devolução integral)</option></select></label><label>Forma de pagamento<select id="paymentMethodInput"><option value="">Não informada</option><option value="pix" '+(o.payment_method==='pix'?'selected':'')+'>Pix</option><option value="cash" '+(o.payment_method==='cash'?'selected':'')+'>Dinheiro</option><option value="debit_card" '+(o.payment_method==='debit_card'?'selected':'')+'>Cartão de débito</option><option value="credit_card" '+(o.payment_method==='credit_card'?'selected':'')+'>Cartão de crédito</option><option value="other" '+(o.payment_method==='other'?'selected':'')+'>Outro</option></select></label></div><button type="button" style="margin-top:10px" data-payment-save="'+o.id+'">Salvar pagamento</button></div><h3 style="margin-top:12px">Itens do pedido</h3>'+(items.length?'<ul>'+items.map(i=>'<li>'+esc(i.product_name)+' — '+Number(i.quantity)+' × '+brl(i.unit_price)+' = '+brl(i.line_total)+'</li>').join('')+'</ul>':'<p>Nenhum item encontrado.</p>');
+}
+async function registerOrderRefund(id){
+ if(!refundLedgerReady){alert('O registro cumulativo de devoluções ainda não está habilitado no banco. Atualize a página após a atualização do sistema.');return}
+ const order=allOrders.find(x=>x.id===id);if(!order)return;
+ const amount=Number($('refundAmountInput')?.value||0),reason=$('refundReasonInput')?.value.trim()||null;
+ if(!Number.isFinite(amount)||amount<=0){alert('Informe um valor de estorno maior que zero.');return}
+ if(order.payment_status!=='paid'&&order.payment_status!=='refunded'){alert('Somente pedidos com pagamento confirmado podem receber estorno.');return}
+ if(amount>Number(order.total||0)-Number(order.refunded_amount||0)+0.001){alert('O valor ultrapassa o saldo ainda não estornado.');return}
+ const button=document.querySelector('[data-refund-add="'+id+'"]');if(button){button.disabled=true;button.textContent='Registrando...'}
+ try{
+  const {data,error}=await db.rpc('admin_register_order_refund',{p_order_id:id,p_amount:Number(amount.toFixed(2)),p_reason:reason});
+  if(error)throw error;const updated=Array.isArray(data)?data[0]:data;
+  if(!updated)throw new Error('O banco não confirmou o estorno.');
+  Object.assign(order,{refunded_amount:Number(updated.refunded_amount),payment_status:updated.payment_status});
+  const {data:refundRows,error:refundError}=await db.from('order_refunds').select('id,order_id,amount,reason,created_at').order('created_at',{ascending:false});
+  if(refundError)throw refundError;allRefunds=refundRows||[];
+  applyFilters();showOrderDetails(id);alert('Devolução registrada. Total acumulado: '+brl(order.refunded_amount)+'.');
+ }catch(err){console.error('Erro ao registrar estorno:',err);alert('Não foi possível registrar o estorno: '+(err.message||'erro desconhecido'))}
+ finally{if(button){button.disabled=false;button.textContent='Registrar estorno'}}
 }
 async function saveOrderPayment(id){
  const status=$('paymentStatusInput')?.value,method=$('paymentMethodInput')?.value,order=allOrders.find(x=>x.id===id);if(!order)return;
- if(!['unrecorded','pending','paid','refunded'].includes(status)){alert('Situação de pagamento inválida.');return}
+ if(!['unrecorded','pending','paid','refunded'].includes(status)||(status==='refunded'&&order.payment_status!=='refunded')){alert('Para registrar uma devolução, utilize a seção Registrar devolução.');return}
  if(status==='paid'&&!method){alert('Selecione a forma de pagamento antes de marcar como pago.');return}
  const updates={payment_status:status,payment_method:method||null};
- if(status==='refunded'){
-  const mode=$('refundModeInput')?.value||'full';
-  const amount=mode==='full'?Number(order.total||0):Number($('refundAmountInput')?.value||0);
-  if(!Number.isFinite(amount)||amount<=0||amount>Number(order.total||0)){alert('Informe um valor maior que zero e que não ultrapasse o total do pedido.');return}
-  updates.refunded_amount=Number(amount.toFixed(2));
- }else{updates.refunded_amount=0;}
  const button=document.querySelector('[data-payment-save="'+id+'"]');if(button){button.disabled=true;button.textContent='Salvando...'}
  if(status==='paid'&&order.payment_status!=='paid')updates.paid_at=new Date().toISOString();
  if(status==='unrecorded'||status==='pending')updates.paid_at=null;
@@ -607,7 +638,7 @@ async function refreshPrintJobs(silent=false){
   if(jobsResult.error)throw jobsResult.error;
   allPrintJobs=jobsResult.data||[];
   renderOrders();
-  if(selectedOrderDetailsId&&!$('orderDetails').classList.contains('hidden'))showOrderDetails(selectedOrderDetailsId);
+  // Preserve the open order form; automatic print polling must not rebuild user inputs.
   $('printRefreshNote').textContent='Fila de impressão atualizada às '+new Date().toLocaleTimeString('pt-BR')+'.';
   if(agentResult.error){
    $('printerServiceNote').textContent='Não foi possível consultar a presença do agente local. A fila continua sendo exibida normalmente.';
@@ -677,7 +708,10 @@ db.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY'){show
 })();
 $('newPasswordForm').addEventListener('submit',async e=>{e.preventDefault();const password=$('newPassword').value;const {error}=await db.auth.updateUser({password});if(error){$('resetMessage').textContent='Não foi possível atualizar a senha. Tente novamente.';return}$('resetMessage').textContent='Senha atualizada. Agora entre com sua nova senha.';$('newPasswordForm').classList.add('hidden');$('loginForm').classList.remove('hidden');$('forgotBtn').classList.remove('hidden');$('password').value='';});
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('loginError').textContent='';$('loginBtn').disabled=true;try{const {error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;await showDashboard()}catch(err){$('loginError').textContent='Não foi possível entrar. Confira o e-mail e a senha.'}finally{$('loginBtn').disabled=false}});
-async function showDashboard(){const {data:{user}}=await db.auth.getUser();if(!user){$('login').classList.remove('hidden');$('dashboard').classList.add('hidden');$('logout').classList.add('hidden');return}if(user.email.toLowerCase()!=='elielsonjose.santos47@gmail.com'){await db.auth.signOut();$('loginError').textContent='Este usuário não tem autorização administrativa.';return}$('login').classList.add('hidden');$('dashboard').classList.remove('hidden');$('logout').classList.remove('hidden');try{await loadData()}catch(err){$('status').textContent='Erro ao carregar dados. Verifique as permissões do Supabase e tente novamente.';console.error(err)}try{await loadStoreSettings()}catch(err){$('storeCurrentStatus').textContent='Erro ao carregar';$('storeCurrentStatus').className='store-state closed';$('storeSettingsMessage').textContent='Não foi possível carregar a configuração de funcionamento. Verifique a permissão de acesso.';console.error(err)}}
+async function showDashboard(){const {data:{user}}=await db.auth.getUser();
+ const todayMaceio=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Maceio'}).format(new Date());
+ if(!$('from').value)$('from').value=todayMaceio;
+ if(!$('to').value)$('to').value=todayMaceio;if(!user){$('login').classList.remove('hidden');$('dashboard').classList.add('hidden');$('logout').classList.add('hidden');return}if(user.email.toLowerCase()!=='elielsonjose.santos47@gmail.com'){await db.auth.signOut();$('loginError').textContent='Este usuário não tem autorização administrativa.';return}$('login').classList.add('hidden');$('dashboard').classList.remove('hidden');$('logout').classList.remove('hidden');try{await loadData()}catch(err){$('status').textContent='Erro ao carregar dados. Verifique as permissões do Supabase e tente novamente.';console.error(err)}try{await loadStoreSettings()}catch(err){$('storeCurrentStatus').textContent='Erro ao carregar';$('storeCurrentStatus').className='store-state closed';$('storeSettingsMessage').textContent='Não foi possível carregar a configuração de funcionamento. Verifique a permissão de acesso.';console.error(err)}}
 const dashboardPasswordForm = $('dashboardPasswordForm');
 if (dashboardPasswordForm) dashboardPasswordForm.addEventListener('submit',async e=>{e.preventDefault();const input=$('dashboardNewPassword');const msg=$('dashboardPasswordMessage');const password=input.value;if(password.length<8){msg.textContent='Use pelo menos 8 caracteres.';return}const {error}=await db.auth.updateUser({password});if(error){msg.style.color='#b42318';msg.textContent='Não foi possível salvar a senha: '+error.message;return}msg.style.color='#18794e';msg.textContent='Senha cadastrada com sucesso. Use essa senha nos próximos acessos.';input.value='';});
 $('storeSettingsForm').addEventListener('submit',async e=>{
@@ -709,13 +743,13 @@ $('apply').addEventListener('click',applyFilters);
 ['orderSearch','orderStatusFilter','orderTypeFilter','orderPaymentFilter','orderFrom','orderTo'].forEach(id=>$(id).addEventListener(id==='orderSearch'?'input':'change',renderOrders));
 $('clearOrderFilters').addEventListener('click',()=>{['orderSearch','orderStatusFilter','orderTypeFilter','orderFrom','orderTo'].forEach(id=>$(id).value='');renderOrders()});
 $('ordersList').addEventListener('click',e=>{const detail=e.target.closest('[data-detail]');const save=e.target.closest('[data-save]');if(detail)showOrderDetails(detail.dataset.detail);if(save)saveOrderStatus(save.dataset.save)});
-$('orderDetails').addEventListener('change',e=>{if(e.target.id==='refundModeInput')$('refundAmountWrap').style.display=e.target.value==='partial'?'block':'none';if(e.target.id==='paymentStatusInput')$('refundControls').style.display=e.target.value==='refunded'?'block':'none'});
-$('orderDetails').addEventListener('click',e=>{const save=e.target.closest('[data-payment-save]');if(save)saveOrderPayment(save.dataset.paymentSave)});
+
+$('orderDetails').addEventListener('click',e=>{const save=e.target.closest('[data-payment-save]');const refund=e.target.closest('[data-refund-add]');if(save)saveOrderPayment(save.dataset.paymentSave);if(refund)registerOrderRefund(refund.dataset.refundAdd)});
 $('logout').addEventListener('click',async()=>{await db.auth.signOut();location.reload()});
 $('export').addEventListener('click',()=>{
  if(!window.XLSX){alert('Biblioteca Excel indisponível.');return}
  const orderNumbers=new Map(allOrders.map(x=>[x.id,formatOrderNumber(x)]));
- const cancelledOrders=allOrders.filter(x=>isCancelled(x.status)&&(!$('from').value||new Date(x.created_at)>=new Date($('from').value+'T00:00:00-03:00'))&&(!$('to').value||new Date(x.created_at)<=new Date($('to').value+'T23:59:59.999-03:00')));
+ const cancelledOrders=allOrders.filter(x=>isCancelled(x.status)&&(!$('from').value||x.business_date>=$('from').value)&&(!$('to').value||x.business_date<=$('to').value));
  const validOrders=filteredOrders.map(x=>({Pedido:formatOrderNumber(x),Data:new Date(x.created_at).toLocaleString('pt-BR'),Cliente:x.customer_name||'',Telefone:x.customer_phone||'',Modalidade:x.fulfillment_type==='delivery'?'Entrega':x.fulfillment_type==='pickup'?'Retirada':x.fulfillment_type||'',Status:x.status||'',Pagamento:paymentStatusLabel(x.payment_status),Forma_pagamento:paymentMethodLabel(x.payment_method),Valor_estornado:Number(x.refunded_amount||0),Data_pagamento:x.paid_at?new Date(x.paid_at).toLocaleString('pt-BR'):'',Subtotal:Number(x.subtotal||0),Taxa_entrega:Number(x.delivery_fee||0),Total:Number(x.total??(Number(x.subtotal||0)+Number(x.delivery_fee||0))),Endereco:x.delivery_address||'',Observacoes:x.notes||''}));
  const cancelled=cancelledOrders.map(x=>({Pedido:formatOrderNumber(x),Data:new Date(x.created_at).toLocaleString('pt-BR'),Cliente:x.customer_name||'',Telefone:x.customer_phone||'',Modalidade:x.fulfillment_type==='delivery'?'Entrega':x.fulfillment_type==='pickup'?'Retirada':x.fulfillment_type||'',Status:x.status||'Cancelado',Subtotal:Number(x.subtotal||0),Taxa_entrega:Number(x.delivery_fee||0),Total:Number(x.total??(Number(x.subtotal||0)+Number(x.delivery_fee||0)))}));
  const items=filteredItems.map(x=>({Pedido:orderNumbers.get(x.order_id)||'',Produto:x.product_name||'',Quantidade:Number(x.quantity||0),Preco_unitario:Number(x.unit_price||0),Total:Number(x.line_total??(Number(x.quantity||0)*Number(x.unit_price||0)))}));
@@ -768,7 +802,7 @@ async function refreshDashboardData(){
     $('autoRefreshNote').textContent='Conferência completa de segurança concluída às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',second:'2-digit'})+'.';
    }
   }
-  if(selectedOrderDetailsId)showOrderDetails(selectedOrderDetailsId);
+  // Keep the order detail form intact during background synchronization.
  }catch(err){
   console.error('Falha na atualização automática do painel:',err);
   $('autoRefreshNote').textContent='Não foi possível atualizar automaticamente. O painel tentará novamente em 30 segundos.';
@@ -1303,7 +1337,7 @@ $('activityFilter').addEventListener('click',loadActivityLog);
 
 let allExpenses=[];
 function expenseRange(){const from=$('expenseFrom').value,to=$('expenseTo').value,cat=$('expenseCategoryFilter').value;return allExpenses.filter(x=>(!from||x.expense_date>=from)&&(!to||x.expense_date<=to)&&(!cat||x.category===cat))}
-function renderExpenses(){const rows=expenseRange();const from=$('expenseFrom').value,to=$('expenseTo').value;const periodExpenses=allExpenses.filter(x=>(!from||x.expense_date>=from)&&(!to||x.expense_date<=to));const periodOrders=allOrders.filter(o=>!isCancelled(o.status)&&(!from||o.created_at.slice(0,10)>=from)&&(!to||o.created_at.slice(0,10)<=to));const revenue=periodOrders.reduce((sum,o)=>sum+Number(o.total??(Number(o.subtotal||0)+Number(o.delivery_fee||0))),0);const total=periodExpenses.reduce((sum,x)=>sum+Number(x.amount||0),0);$('expenseRevenue').textContent=brl(revenue);$('expenseTotal').textContent=brl(total);$('expenseResult').textContent=brl(revenue-total);$('expenseCount').textContent=periodExpenses.length;$('expensesList').innerHTML=rows.map(x=>'<tr><td>'+new Date(x.expense_date+'T12:00:00').toLocaleDateString('pt-BR')+'</td><td>'+esc(x.description)+'</td><td>'+esc(x.category)+'</td><td>'+(x.expense_type==='fixed'?'Fixa':'Variável')+'</td><td class="num">'+brl(x.amount)+'</td><td><div class="actions"><button type="button" class="secondary" data-expense-edit="'+x.id+'">Editar</button><button type="button" style="background:#a52a2a" data-expense-delete="'+x.id+'">Excluir</button></div></td></tr>').join('')||'<tr><td colspan="6" class="empty">Nenhuma despesa neste período.</td></tr>'}
+function renderExpenses(){const rows=expenseRange();const from=$('expenseFrom').value,to=$('expenseTo').value;const periodExpenses=allExpenses.filter(x=>(!from||x.expense_date>=from)&&(!to||x.expense_date<=to));const periodOrders=allOrders.filter(o=>!isCancelled(o.status)&&(!from||o.business_date>=from)&&(!to||o.business_date<=to));const revenue=periodOrders.reduce((sum,o)=>sum+Number(o.total??(Number(o.subtotal||0)+Number(o.delivery_fee||0))),0);const total=periodExpenses.reduce((sum,x)=>sum+Number(x.amount||0),0);$('expenseRevenue').textContent=brl(revenue);$('expenseTotal').textContent=brl(total);$('expenseResult').textContent=brl(revenue-total);$('expenseCount').textContent=periodExpenses.length;$('expensesList').innerHTML=rows.map(x=>'<tr><td>'+new Date(x.expense_date+'T12:00:00').toLocaleDateString('pt-BR')+'</td><td>'+esc(x.description)+'</td><td>'+esc(x.category)+'</td><td>'+(x.expense_type==='fixed'?'Fixa':'Variável')+'</td><td class="num">'+brl(x.amount)+'</td><td><div class="actions"><button type="button" class="secondary" data-expense-edit="'+x.id+'">Editar</button><button type="button" style="background:#a52a2a" data-expense-delete="'+x.id+'">Excluir</button></div></td></tr>').join('')||'<tr><td colspan="6" class="empty">Nenhuma despesa neste período.</td></tr>'}
 async function loadExpenses(){const {data,error}=await db.from('expenses').select('id,expense_date,description,category,expense_type,amount,notes,created_at').order('expense_date',{ascending:false});if(error)throw error;allExpenses=data||[];renderExpenses()}
 function resetExpenseForm(){ $('expenseForm').reset();$('expenseId').value='';$('expenseDate').value=new Date().toLocaleDateString('en-CA');$('expenseFormTitle').textContent='Registrar despesa';$('expenseSave').textContent='Salvar despesa';$('expenseCancelEdit').classList.add('hidden')}
 $('expensesOpen').addEventListener('click',async()=>{ $('mainDashboardView').classList.add('hidden');$('expensesView').classList.remove('hidden');$('expenseMessage').textContent='';try{await loadExpenses()}catch(err){$('expenseMessage').textContent='Não foi possível carregar as despesas. Verifique as permissões.';console.error(err)}});
