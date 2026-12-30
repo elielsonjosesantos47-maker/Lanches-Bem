@@ -148,8 +148,11 @@ BEGIN
     RAISE EXCEPTION 'Tipo de atendimento inválido';
   END IF;
 
-  IF p_items IS NULL OR pg_catalog.jsonb_typeof(p_items) IS DISTINCT FROM 'array'
-     OR pg_catalog.jsonb_array_length(p_items) = 0 THEN
+  IF p_items IS NULL OR pg_catalog.jsonb_typeof(p_items) IS DISTINCT FROM 'array' THEN
+    RAISE EXCEPTION 'O pedido precisa ter itens';
+  END IF;
+
+  IF pg_catalog.jsonb_array_length(p_items) = 0 THEN
     RAISE EXCEPTION 'O pedido precisa ter itens';
   END IF;
 
