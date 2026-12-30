@@ -85,7 +85,7 @@
       <div><label for="productName">Nome do produto</label><input id="productName" maxlength="100" required placeholder="Ex.: X-Bacon Especial"></div>
       <div><label for="productCategory">Categoria</label><input id="productCategory" list="productCategoryOptions" maxlength="60" required placeholder="Ex.: Burgers"><datalist id="productCategoryOptions"></datalist></div>
       <div><label for="productPrice">Preço de venda (R$)</label><input id="productPrice" type="number" min="0.01" step="0.01" required placeholder="0,00"></div>
-      <div><label for="productOrder">Ordem de exibição</label><input id="productOrder" type="number" min="0" step="1" value="0"></div>
+      <div><label for="productOrder">Ordem de exibição</label><input id="productOrder" type="number" min="0" step="1" value="1000"></div>
       <div class="full"><label for="productDescription">Descrição no cardápio</label><textarea id="productDescription" maxlength="300" rows="2" placeholder="Descrição curta do produto"></textarea></div>
       <div class="full"><label for="productIngredients">Ingredientes</label><textarea id="productIngredients" maxlength="1000" rows="3" placeholder="Ex.: pão brioche, hambúrguer artesanal, queijo, bacon..."></textarea></div>
       <div>
@@ -580,7 +580,7 @@ const PRODUCT_IMAGE_BUCKET='product-images';
 function resetProductForm(){
  $('productForm').reset();
  $('productId').value='';
- $('productOrder').value='0';
+ $('productOrder').value='1000';
  $('productFormTitle').textContent='Cadastrar produto';
  $('productSave').textContent='Salvar produto';
  $('productImage').value='';
@@ -690,10 +690,11 @@ async function saveManagedProduct(event){
     if(removeError)console.warn('Foto anterior mantida no Storage:',removeError);
    }
   }
-  $('productMessage').textContent=previous?'Produto atualizado com sucesso.':'Produto cadastrado com sucesso.';
+  const successMessage=previous?'Produto atualizado com sucesso.':'Produto cadastrado com sucesso.';
   resetProductForm();
-  await loadProductManager();
-  await loadData();
+  $('productMessage').textContent=successMessage;
+  try{await loadProductManager();await loadData();}
+  catch(refreshError){console.warn('Produto salvo; a atualização de alguma lista falhou:',refreshError);$('productsSummary').textContent='Produto salvo. Atualize a lista para conferir os dados mais recentes.'}
  }catch(err){
   if(uploadedPath)await db.storage.from(PRODUCT_IMAGE_BUCKET).remove([uploadedPath]).catch(()=>{});
   console.error('Erro ao salvar produto:',err);
