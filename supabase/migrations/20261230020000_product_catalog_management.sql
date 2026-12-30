@@ -2,7 +2,52 @@
 ALTER TABLE public.products
   ADD COLUMN IF NOT EXISTS ingredients text,
   ADD COLUMN IF NOT EXISTS visible boolean NOT NULL DEFAULT true,
-  ADD COLUMN IF NOT EXISTS display_order integer NOT NULL DEFAULT 0;
+  ADD COLUMN IF NOT EXISTS display_order integer NOT NULL DEFAULT 1000;
+
+
+-- Preserve the established storefront order for the original 38 products.
+UPDATE public.products
+SET display_order = CASE name
+    WHEN 'Topadão Duplo' THEN 10
+    WHEN 'Topadão' THEN 20
+    WHEN 'X - Tudo' THEN 30
+    WHEN 'X - bacon' THEN 40
+    WHEN 'Queijo Duplo' THEN 50
+    WHEN 'X - Frango' THEN 60
+    WHEN 'X - Calabresa' THEN 70
+    WHEN 'Minuano' THEN 80
+    WHEN 'X - Burguer' THEN 90
+    WHEN 'Americano' THEN 100
+    WHEN 'Misto Quente' THEN 110
+    WHEN 'X - Tudo Caseiro' THEN 10
+    WHEN 'X - Bacon Caseiro' THEN 20
+    WHEN 'X - Burguer Caseiro' THEN 30
+    WHEN 'Passaporte de Carne' THEN 10
+    WHEN 'Passaporte de Frango' THEN 20
+    WHEN 'Passaporte de Misto' THEN 30
+    WHEN 'Batata Frita Grande' THEN 10
+    WHEN 'Batata Frita Pequena' THEN 20
+    WHEN 'Batata Frita Minizinha' THEN 30
+    WHEN 'Pastel de Carne' THEN 10
+    WHEN 'Pastel de Frango' THEN 20
+    WHEN 'Pastel de Queijo' THEN 30
+    WHEN 'Pastel de Misto' THEN 40
+    WHEN 'Pastel de Frango com Queijo' THEN 50
+    WHEN 'Pastel de Carne com Queijo' THEN 60
+    WHEN 'Coca - Cola em lata 350ml' THEN 10
+    WHEN 'Caçulinha' THEN 20
+    WHEN 'Pepsi 1L' THEN 30
+    WHEN 'Antartica 1L' THEN 40
+    WHEN 'Coca - Cola 2L' THEN 50
+    WHEN 'Fanta Laranja 2L' THEN 60
+    WHEN 'Pepsi 2L' THEN 70
+    WHEN 'Antartica 2L' THEN 80
+    WHEN 'Combo Topadão Individual' THEN 10
+    WHEN 'Combo X-burguer + Batata Mini + Caçulinha' THEN 20
+    WHEN 'Combo X-Tudo + Batata Pequena + Refri em Lata' THEN 30
+    WHEN 'Combo 2 X-Frango + Batata Grande' THEN 40
+    ELSE display_order
+END;
 
 -- Public catalog readers may see visible products, including sold-out items.
 DROP POLICY IF EXISTS products_public_available_select ON public.products;
