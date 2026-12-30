@@ -359,7 +359,7 @@ const SUPABASE_URL='https://tegldlnixhtfacutwupf.supabase.co';
 const SUPABASE_KEY='sb_publishable_mqt1p-fRc84gpdVzsxxt8w_4B-XGf-l';
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id), brl=n=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(Number(n)||0);
-let allOrders=[],allItems=[],allProducts=[],allPrintJobs=[],filteredOrders=[],filteredItems=[],selectedOrderDetailsId=null;
+let allOrders=[],allItems=[],allProducts=[],allPrintJobs=[],allRefunds=[],filteredOrders=[],filteredItems=[],selectedOrderDetailsId=null;
 let managerProducts=[],promotionProducts=[],managerPromotions=[],promotionSchemaReady=false,productImagePreviewUrl=null,promotionImagePreviewUrl=null;let dailySalesChart=null,monthlySalesChart=null,hourlyOrdersChart=null,deliveryNeighborhoodChart=null;
 const ORDER_SELECT='id,order_number,daily_order_number,business_date,created_at,status,subtotal,total,customer_name,customer_phone,fulfillment_type,delivery_address,notes,delivery_fee,payment_status,payment_method,paid_at,refunded_amount';
 const ITEM_SELECT='id,order_id,product_id,product_name,quantity,unit_price,line_total';
@@ -452,9 +452,9 @@ function mergeRowsById(current,incoming){
 }
 async function loadData(){
  $('status').textContent='Carregando pedidos e produtos...';
- const [o,i,p,j]=await Promise.all([pages('orders',ORDER_SELECT,'created_at'),pages('order_items',ITEM_SELECT,'created_at'),db.from('products').select('id,name,category').order('name'),db.rpc('admin_list_print_jobs_monitoring')]);
- if(o.error)throw o.error;if(i.error)throw i.error;if(p.error)throw p.error;if(j.error)throw j.error;
- allOrders=o;allItems=i;allProducts=p.data||[];allPrintJobs=j.data||[];
+ const [o,i,p,j,rf]=await Promise.all([pages('orders',ORDER_SELECT,'created_at'),pages('order_items',ITEM_SELECT,'created_at'),db.from('products').select('id,name,category').order('name'),db.rpc('admin_list_print_jobs_monitoring'),db.from('order_refunds').select('id,order_id,amount,reason,created_at').order('created_at',{ascending:false})]);
+ if(o.error)throw o.error;if(i.error)throw i.error;if(p.error)throw p.error;if(j.error)throw j.error;if(rf.error)throw rf.error;
+ allOrders=o;allItems=i;allProducts=p.data||[];allPrintJobs=j.data||[];allRefunds=rf.data||[];
  lastFullDataSyncAt=Date.now();
  applyFilters();
 }
@@ -469,6 +469,7 @@ async function syncRecentData(){
   activeOlderIds.length?rowsByIds('orders',ORDER_SELECT,'id',activeOlderIds,'created_at'):Promise.resolve([])
  ]);
  const incomingOrders=[...new Map([...recentOrders,...olderActiveOrders].map(order=>[order.id,order])).values()];
+ const refundResult=await db.from('order_refunds').select('id,order_id,amount,reason,created_at').order('created_at',{ascending:false});if(refundResult.error)throw refundResult.error;allRefunds=refundResult.data||[];
  const knownOrderIds=new Set(allOrders.map(order=>order.id));
  const newOrderIds=incomingOrders.filter(order=>!knownOrderIds.has(order.id)).map(order=>order.id);
  allOrders=mergeRowsById(allOrders,incomingOrders);
@@ -494,8 +495,11 @@ function render(){
  const cancelledTotal=cancelled.reduce((s,x)=>s+Number(x.total??(Number(x.subtotal||0)+Number(x.delivery_fee||0))),0);
  $('revenue').textContent=brl(revenue);$('orders').textContent=filteredOrders.length;$('units').textContent=units;$('ticket').textContent=brl(filteredOrders.length?revenue/filteredOrders.length:0);
  $('financeProducts').textContent=brl(revenue);$('financeDelivery').textContent=brl(delivery);$('financeTotal').textContent=brl(total);$('financeCancelled').textContent=brl(cancelledTotal);
- const paid=filteredOrders.filter(x=>x.payment_status==='paid'),pending=filteredOrders.filter(x=>x.payment_status==='pending'),refunded=filteredOrders.filter(x=>x.payment_status==='refunded'),unrecorded=filteredOrders.filter(x=>!x.payment_status||x.payment_status==='unrecorded');
- $('financeReceived').textContent=brl(paid.reduce((s,x)=>s+Number(x.total||0),0));$('financePending').textContent=brl(pending.reduce((s,x)=>s+Number(x.total||0),0));$('financeRefunded').textContent=brl(refunded.reduce((s,x)=>s+Number(x.refunded_amount||0),0));$('financeUnrecorded').textContent=unrecorded.length;
+ const paid=filteredOrders.filter(x=>x.payment_status==='paid'),pending=filteredOrders.filter(x=>x.payment_status==='pending'),unrecorded=filteredOrders.filter(x=>!x.payment_status||x.payment_status==='unrecorded');
+ const periodOrderIds=new Set(allOrders.filter(x=>(!start||x.business_date>=start)&&(!end||x.business_date<=end)).map(x=>x.id));
+ const refundTotal=allRefunds.filter(x=>periodOrderIds.has(x.order_id)).reduce((sum,x)=>sum+Number(x.amount||0),0);
+ const paidGross=paid.reduce((sum,x)=>sum+Number(x.total||0),0);
+ $('financeReceived').textContent=brl(Math.max(0,paidGross-refundTotal));$('financePending').textContent=brl(pending.reduce((s,x)=>s+Number(x.total||0),0));$('financeRefunded').textContent=brl(refundTotal);$('financeUnrecorded').textContent=unrecorded.length;
  $('financeNote').textContent=filteredOrders.length+' pedidos válidos • '+cancelled.length+' cancelados no período. Faturamento total = produtos + entrega; não representa lucro nem confirmação de pagamento.';
  const map=new Map(allProducts.map(p=>[p.id,{name:p.name,qty:0,value:0}]));
  filteredItems.forEach(it=>{let key=it.product_id;if(!map.has(key)){key='legacy:'+it.product_name;if(!map.has(key))map.set(key,{name:it.product_name||'Produto sem nome',qty:0,value:0})}const x=map.get(key);x.qty+=Number(it.quantity||0);x.value+=Number(it.line_total??(Number(it.quantity||0)*Number(it.unit_price||0)))});
@@ -712,8 +716,8 @@ $('apply').addEventListener('click',applyFilters);
 ['orderSearch','orderStatusFilter','orderTypeFilter','orderPaymentFilter','orderFrom','orderTo'].forEach(id=>$(id).addEventListener(id==='orderSearch'?'input':'change',renderOrders));
 $('clearOrderFilters').addEventListener('click',()=>{['orderSearch','orderStatusFilter','orderTypeFilter','orderFrom','orderTo'].forEach(id=>$(id).value='');renderOrders()});
 $('ordersList').addEventListener('click',e=>{const detail=e.target.closest('[data-detail]');const save=e.target.closest('[data-save]');if(detail)showOrderDetails(detail.dataset.detail);if(save)saveOrderStatus(save.dataset.save)});
-$('orderDetails').addEventListener('change',e=>{if(e.target.id==='refundModeInput')$('refundAmountWrap').style.display=e.target.value==='partial'?'block':'none';if(e.target.id==='paymentStatusInput')$('refundControls').style.display=e.target.value==='refunded'?'block':'none'});
-$('orderDetails').addEventListener('click',e=>{const save=e.target.closest('[data-payment-save]');if(save)saveOrderPayment(save.dataset.paymentSave)});
+$('orderDetails').addEventListener('change',e=>{if(e.target.id==='paymentStatusInput')$('refundControls').style.display=e.target.value==='refunded'?'block':'none'});
+$('orderDetails').addEventListener('click',e=>{const save=e.target.closest('[data-payment-save]');const refund=e.target.closest('[data-refund-add]');if(save)saveOrderPayment(save.dataset.paymentSave);if(refund)registerOrderRefund(refund.dataset.refundAdd)});
 $('logout').addEventListener('click',async()=>{await db.auth.signOut();location.reload()});
 $('export').addEventListener('click',()=>{
  if(!window.XLSX){alert('Biblioteca Excel indisponível.');return}
