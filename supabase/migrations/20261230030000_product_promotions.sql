@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS public.product_promotions (
   starts_at timestamptz NOT NULL,
   ends_at timestamptz NOT NULL,
   is_active boolean NOT NULL DEFAULT true,
+  image_url text,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT product_promotions_valid_window CHECK (ends_at > starts_at),
