@@ -760,13 +760,23 @@
 
 async function carregarProdutosSupabase() {
       try {
-        const { data, error } = await supabaseClient
+        let catalogQuery = await supabaseClient
           .from('products')
           .select('id, name, category, description, ingredients, price, available, visible, image_url, display_order, product_promotions(id,title,kind,discount_type,discount_value,starts_at,ends_at)')
           .eq('visible', true)
           .order('display_order', { ascending: true })
           .order('name', { ascending: true });
 
+        if (catalogQuery.error && /product_promotions|relationship|schema cache/i.test(catalogQuery.error.message || '')) {
+          console.warn('Promoções ainda não disponíveis no banco; exibindo preços normais:', catalogQuery.error);
+          catalogQuery = await supabaseClient
+            .from('products')
+            .select('id, name, category, description, ingredients, price, available, visible, image_url, display_order')
+            .eq('visible', true)
+            .order('display_order', { ascending: true })
+            .order('name', { ascending: true });
+        }
+        const { data, error } = catalogQuery;
         if (error) throw error;
 
         produtos = (data || []).map(item => ({
@@ -1145,10 +1155,17 @@ async function carregarProdutosSupabase() {
     async function atualizarCarrinhoComCatalogoAtual() {
       if (!carrinho.length) return;
       const ids = carrinho.map(item => item.dbId);
-      const { data, error } = await supabaseClient
+      let cartQuery = await supabaseClient
         .from('products')
         .select('id, name, price, available, visible, product_promotions(id,title,kind,discount_type,discount_value,starts_at,ends_at)')
         .in('id', ids);
+      if (cartQuery.error && /product_promotions|relationship|schema cache/i.test(cartQuery.error.message || '')) {
+        cartQuery = await supabaseClient
+          .from('products')
+          .select('id, name, price, available, visible')
+          .in('id', ids);
+      }
+      const { data, error } = cartQuery;
       if (error) throw error;
       const current = new Map((data || []).map(item => [item.id, item]));
       for (const item of carrinho) {
