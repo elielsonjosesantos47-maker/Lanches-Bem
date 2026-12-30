@@ -161,6 +161,16 @@
           <input id="promotionEndsAt" type="datetime-local" required>
         </div>
         <div class="full">
+          <label for="promotionImage">Foto exclusiva da promoção (opcional)</label>
+          <input id="promotionImage" type="file" accept="image/jpeg,image/png,image/webp">
+          <small class="muted">JPG, PNG ou WebP — máximo de 5 MB. Sem foto exclusiva, o cardápio usa a foto normal do produto.</small>
+          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px">
+            <img id="promotionImagePreview" class="hidden" alt="Prévia da foto da promoção" style="width:132px;height:92px;object-fit:cover;border:1px solid var(--line);border-radius:12px;background:#fff">
+            <span id="promotionImagePlaceholder" class="muted">Nenhuma foto exclusiva selecionada.</span>
+          </div>
+          <label style="display:block;margin-top:10px"><input id="promotionRemoveImage" type="checkbox" style="width:auto;margin-right:8px"> Remover a foto exclusiva atual ao salvar</label>
+        </div>
+        <div class="full">
           <label><input id="promotionActive" type="checkbox" checked style="width:auto;margin-right:8px"> Promoção habilitada (respeitando as datas programadas)</label>
         </div>
       </div>
@@ -864,7 +874,7 @@ async function loadPromotionManager(){
  promotionProducts=productsResult.data||[];
  renderPromotionProducts();
  const promotionsResult=await db.from('product_promotions')
-  .select('id,product_id,title,kind,discount_type,discount_value,starts_at,ends_at,is_active,created_at,updated_at')
+  .select('id,product_id,title,kind,discount_type,discount_value,starts_at,ends_at,is_active,image_url,created_at,updated_at')
   .order('starts_at',{ascending:false});
  if(promotionsResult.error){
   if(/product_promotions|schema cache|does not exist/i.test(promotionsResult.error.message||'')){
@@ -898,8 +908,26 @@ function renderPromotionManager(){
    '</div></td></tr>';
  }).join('')||'<tr><td colspan="6" class="empty">Nenhuma promoção cadastrada. Use “Nova promoção” para programar a primeira.</td></tr>';
 }
+function showPromotionImagePreview(src,temporary=false){
+ if(promotionImagePreviewUrl){URL.revokeObjectURL(promotionImagePreviewUrl);promotionImagePreviewUrl=null;}
+ const image=$('promotionImagePreview');
+ if(src){
+  image.src=src;
+  image.classList.remove('hidden');
+  $('promotionImagePlaceholder').classList.add('hidden');
+  if(temporary)promotionImagePreviewUrl=src;
+ }else{
+  image.removeAttribute('src');
+  image.classList.add('hidden');
+  $('promotionImagePlaceholder').classList.remove('hidden');
+  $('promotionImagePlaceholder').textContent='Nenhuma foto exclusiva selecionada.';
+ }
+}
 function resetPromotionForm(){
  $('promotionForm').reset();
+ $('promotionImage').value='';
+ $('promotionRemoveImage').checked=false;
+ showPromotionImagePreview(null);
  $('promotionId').value='';
  $('promotionActive').checked=true;
  $('promotionFormTitle').textContent='Programar promoção';
@@ -929,6 +957,9 @@ function editPromotion(id){
  $('promotionStartsAt').value=promotionToLocalInput(p.starts_at);
  $('promotionEndsAt').value=promotionToLocalInput(p.ends_at);
  $('promotionActive').checked=p.is_active===true;
+ $('promotionImage').value='';
+ $('promotionRemoveImage').checked=false;
+ showPromotionImagePreview(p.image_url&&productImagePath(p.image_url)?p.image_url:null);
  $('promotionFormTitle').textContent='Editar promoção';
  $('promotionSave').textContent='Salvar alterações';
  $('promotionMessage').textContent='Editando “'+p.title+'”.';
@@ -953,6 +984,8 @@ async function savePromotion(event){
  const startsAt=promotionFromLocalInput($('promotionStartsAt').value);
  const endsAt=promotionFromLocalInput($('promotionEndsAt').value);
  const isActive=$('promotionActive').checked;
+ const imageFile=$('promotionImage').files?.[0]||null;
+ const removeImage=$('promotionRemoveImage').checked;
  if(!product||!title||!startsAt||!endsAt||new Date(endsAt)<=new Date(startsAt)){
   $('promotionMessage').textContent='Confira o produto, o nome e o período da promoção.';return;
  }
@@ -963,28 +996,68 @@ async function savePromotion(event){
    ?'O preço promocional deve ser maior que zero e menor que o preço normal.'
    :'O percentual deve ser maior que zero e menor que 100.';return;
  }
+ if(imageFile&&(!['image/jpeg','image/png','image/webp'].includes(imageFile.type)||imageFile.size>5*1024*1024)){
+  $('promotionMessage').textContent='A foto precisa ser JPG, PNG ou WebP e ter no máximo 5 MB.';return;
+ }
  const overlap=isActive?validatePromotionOverlap(productId,startsAt,endsAt,id):null;
  if(overlap){
   $('promotionMessage').textContent='Este produto já possui a promoção “'+overlap.title+'” com período sobreposto. Ajuste as datas ou pause a outra promoção.';return;
  }
- const payload={product_id:productId,title,kind,discount_type:discountType,discount_value:Number(discountValue.toFixed(2)),starts_at:startsAt,ends_at:endsAt,is_active:isActive,updated_at:new Date().toISOString()};
+ const currentPromotion=id?managerPromotions.find(p=>p.id===id):null;
+ const oldImageUrl=currentPromotion?.image_url||null;
+ let nextImageUrl=oldImageUrl;
+ let uploadedPath=null;
+ let databaseSaved=false;
+ const promotionRecordId=id||(imageFile?crypto.randomUUID():null);
  $('promotionSave').disabled=true;$('promotionSave').textContent='Salvando...';
- $('promotionMessage').textContent='Salvando promoção...';
+ $('promotionMessage').textContent=imageFile?'Enviando foto e salvando promoção...':'Salvando promoção...';
  try{
+  if(imageFile){
+   const safeName=imageFile.name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g,'-').replace(/^-+|-+$/g,'').slice(-80)||'promocao';
+   uploadedPath='promotions/'+promotionRecordId+'/'+Date.now()+'-'+safeName;
+   const {error:uploadError}=await db.storage.from(PRODUCT_IMAGE_BUCKET).upload(uploadedPath,imageFile,{contentType:imageFile.type,upsert:false,cacheControl:'31536000'});
+   if(uploadError)throw uploadError;
+   const {data:urlData}=db.storage.from(PRODUCT_IMAGE_BUCKET).getPublicUrl(uploadedPath);
+   nextImageUrl=urlData.publicUrl;
+  }else if(removeImage){
+   nextImageUrl=null;
+  }
+  const payload={
+   ...(id||uploadedPath?{id:promotionRecordId}:{}),
+   product_id:productId,title,kind,discount_type:discountType,
+   discount_value:Number(discountValue.toFixed(2)),
+   starts_at:startsAt,ends_at:endsAt,is_active:isActive,
+   image_url:nextImageUrl,updated_at:new Date().toISOString()
+  };
   const result=id
    ?await db.from('product_promotions').update(payload).eq('id',id).select('id').single()
    :await db.from('product_promotions').insert(payload).select('id').single();
   if(result.error)throw result.error;
   if(!result.data)throw new Error('O banco não confirmou a gravação da promoção.');
+  databaseSaved=true;
+  if((imageFile||removeImage)&&oldImageUrl){
+   const oldPath=productImagePath(oldImageUrl);
+   if(oldPath&&oldPath!==uploadedPath){
+    const {error:removeError}=await db.storage.from(PRODUCT_IMAGE_BUCKET).remove([oldPath]);
+    if(removeError)console.warn('Foto anterior da promoção mantida no Storage:',removeError);
+   }
+  }
   resetPromotionForm();
-  $('promotionMessage').textContent='Promoção salva. A ativação respeitará automaticamente as datas programadas.';
+  $('promotionMessage').textContent='Promoção salva. A foto exclusiva será exibida enquanto a campanha estiver ativa.';
   await loadPromotionManager();
  }catch(err){
+  if(uploadedPath&&!databaseSaved){
+   const {error:cleanupError}=await db.storage.from(PRODUCT_IMAGE_BUCKET).remove([uploadedPath]);
+   if(cleanupError)console.warn('Não foi possível remover a foto enviada após falha ao salvar:',cleanupError);
+  }
   console.error('Erro ao salvar promoção:',err);
   $('promotionMessage').textContent=String(err.message||'Não foi possível salvar a promoção.').includes('período')
    ?'Já existe uma promoção deste produto com período sobreposto. Ajuste as datas ou pause a outra promoção.'
    :'Não foi possível salvar: '+(err.message||'verifique sua conexão e suas permissões.');
- }finally{$('promotionSave').disabled=!promotionSchemaReady;$('promotionSave').textContent=$('promotionId').value?'Salvar alterações':'Salvar promoção'}
+ }finally{
+  $('promotionSave').disabled=!promotionSchemaReady;
+  $('promotionSave').textContent=$('promotionId').value?'Salvar alterações':'Salvar promoção';
+ }
 }
 async function togglePromotion(id,isActive){
  const promotion=managerPromotions.find(p=>p.id===id);if(!promotion)return;
@@ -1015,6 +1088,24 @@ $('promotionNew').addEventListener('click',()=>{resetPromotionForm();renderPromo
 $('promotionCancel').addEventListener('click',resetPromotionForm);
 $('promotionsReload').addEventListener('click',async()=>{try{await loadPromotionManager()}catch(err){$('promotionsSummary').textContent='Falha ao atualizar as promoções.';console.error(err)}});
 $('promotionForm').addEventListener('submit',savePromotion);
+$('promotionImage').addEventListener('change',()=>{
+ const file=$('promotionImage').files?.[0]||null;
+ if(!file){const current=managerPromotions.find(p=>p.id===$('promotionId').value);showPromotionImagePreview(current?.image_url&&productImagePath(current.image_url)?current.image_url:null);return}
+ if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5*1024*1024){
+  $('promotionImage').value='';
+  $('promotionMessage').textContent='A foto precisa ser JPG, PNG ou WebP e ter no máximo 5 MB.';
+  return;
+ }
+ $('promotionRemoveImage').checked=false;
+ showPromotionImagePreview(URL.createObjectURL(file),true);
+ $('promotionMessage').textContent='Foto selecionada. Ela será enviada ao salvar a promoção.';
+});
+$('promotionRemoveImage').addEventListener('change',()=>{
+ if(!$('promotionRemoveImage').checked)return;
+ $('promotionImage').value='';
+ showPromotionImagePreview(null);
+ $('promotionMessage').textContent='A foto exclusiva será removida somente depois que a alteração for salva.';
+});
 $('promotionDiscountType').addEventListener('change',updatePromotionValueHelp);
 $('promotionsList').addEventListener('click',e=>{
  const edit=e.target.closest('[data-promotion-edit]');
