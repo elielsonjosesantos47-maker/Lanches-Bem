@@ -27,7 +27,7 @@
 <section id="login" class="panel login"><h1>Acesso administrativo</h1><p class="muted">Entre com o e-mail autorizado para consultar as vendas.</p><form id="loginForm"><label for="email">E-mail</label><input id="email" type="email" autocomplete="username" required value="elielsonjose.santos47@gmail.com"><label for="password">Senha</label><input id="password" type="password" autocomplete="current-password" required><p id="loginError" class="error"></p><button id="loginBtn" type="submit">Entrar no painel</button></form><p style="margin:14px 0 0"><button id="forgotBtn" type="button" class="secondary">Esqueci minha senha</button></p><p id="resetMessage" class="status"></p><form id="newPasswordForm" class="hidden"><label for="newPassword">Nova senha</label><input id="newPassword" type="password" minlength="8" autocomplete="new-password" required><button type="submit" style="margin-top:12px">Salvar nova senha</button></form></section>
 <section id="dashboard" class="hidden">
 <div id="mainDashboardView">
-<div class="toolbar"><div><label for="from">De</label><input id="from" type="date"></div><div><label for="to">Até</label><input id="to" type="date"></div><button id="apply">Aplicar período</button><button id="export" class="secondary">Exportar Excel</button><button id="expensesOpen" type="button" class="secondary" style="margin-left:auto;font-size:12px;padding:8px 11px">Área interna</button><button id="activityOpen" type="button" class="secondary" style="font-size:12px;padding:8px 11px">Histórico de atividades</button><button id="productsOpen" type="button" class="secondary" style="font-size:12px;padding:8px 11px">Gerenciar cardápio</button></div>
+<div class="toolbar"><div><label for="from">De</label><input id="from" type="date"></div><div><label for="to">Até</label><input id="to" type="date"></div><button id="apply">Aplicar período</button><button id="export" class="secondary">Exportar Excel</button><button id="expensesOpen" type="button" class="secondary" style="margin-left:auto;font-size:12px;padding:8px 11px">Área interna</button><button id="activityOpen" type="button" class="secondary" style="font-size:12px;padding:8px 11px">Histórico de atividades</button><button id="productsOpen" type="button" class="secondary" style="font-size:12px;padding:8px 11px">Gerenciar cardápio</button><button id="promotionsOpen" type="button" class="secondary" style="font-size:12px;padding:8px 11px">Promoções</button></div>
 <section class="panel" id="storefrontPanel" style="margin:18px 0">
   <div class="toolbar" style="justify-content:space-between;align-items:center">
     <h2 style="margin:0">Funcionamento e pedidos online</h2>
@@ -112,6 +112,89 @@
   <div class="tablewrap"><table class="products-table"><thead><tr><th>Foto</th><th>Produto</th><th>Categoria</th><th class="num">Preço</th><th>Disponibilidade</th><th>Exibição</th><th>Ações</th></tr></thead><tbody id="productsList"><tr><td colspan="7" class="empty">Nenhum produto carregado.</td></tr></tbody></table></div>
 </section>
 </section>
+<section id="promotionsView" class="hidden">
+  <div class="toolbar">
+    <button id="promotionsBack" type="button" class="secondary">← Voltar ao painel</button>
+    <span class="muted" style="font-size:13px">PROMOÇÕES E OFERTAS</span>
+    <button id="promotionNew" type="button" style="margin-left:auto">+ Nova promoção</button>
+  </div>
+  <section class="panel">
+    <h2 id="promotionFormTitle">Programar promoção</h2>
+    <p class="muted">Agende descontos por período. O preço normal do produto não será alterado. Promoções do mesmo produto não podem ter horários sobrepostos.</p>
+    <form id="promotionForm">
+      <input type="hidden" id="promotionId">
+      <div class="product-editor-grid">
+        <div class="full">
+          <label for="promotionTitle">Nome da promoção</label>
+          <input id="promotionTitle" maxlength="100" required placeholder="Ex.: Sexta do X-Bacon">
+        </div>
+        <div>
+          <label for="promotionProduct">Produto participante</label>
+          <select id="promotionProduct" required><option value="">Selecione um produto</option></select>
+        </div>
+        <div>
+          <label for="promotionKind">Tipo de campanha</label>
+          <select id="promotionKind">
+            <option value="standard">Oferta especial</option>
+            <option value="flash">Promoção relâmpago</option>
+            <option value="weekly">Oferta da semana</option>
+          </select>
+        </div>
+        <div>
+          <label for="promotionDiscountType">Formato do desconto</label>
+          <select id="promotionDiscountType">
+            <option value="percentage">Desconto percentual (%)</option>
+            <option value="fixed_price">Preço promocional (R$)</option>
+          </select>
+        </div>
+        <div>
+          <label id="promotionValueLabel" for="promotionDiscountValue">Desconto (%)</label>
+          <input id="promotionDiscountValue" type="number" min="0.01" step="0.01" required placeholder="Ex.: 15">
+          <small id="promotionPriceHint" class="muted">Informe um percentual entre 0,01 e 99,99.</small>
+        </div>
+        <div>
+          <label for="promotionStartsAt">Início da promoção</label>
+          <input id="promotionStartsAt" type="datetime-local" required>
+        </div>
+        <div>
+          <label for="promotionEndsAt">Encerramento da promoção</label>
+          <input id="promotionEndsAt" type="datetime-local" required>
+        </div>
+        <div class="full">
+          <label for="promotionImage">Foto exclusiva da promoção (opcional)</label>
+          <input id="promotionImage" type="file" accept="image/jpeg,image/png,image/webp">
+          <small class="muted">JPG, PNG ou WebP — máximo de 5 MB. Sem foto exclusiva, o cardápio usa a foto normal do produto.</small>
+          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px">
+            <img id="promotionImagePreview" class="hidden" alt="Prévia da foto da promoção" style="width:132px;height:92px;object-fit:cover;border:1px solid var(--line);border-radius:12px;background:#fff">
+            <span id="promotionImagePlaceholder" class="muted">Nenhuma foto exclusiva selecionada.</span>
+          </div>
+          <label style="display:block;margin-top:10px"><input id="promotionRemoveImage" type="checkbox" style="width:auto;margin-right:8px"> Remover a foto exclusiva atual ao salvar</label>
+        </div>
+        <div class="full">
+          <label><input id="promotionActive" type="checkbox" checked style="width:auto;margin-right:8px"> Promoção habilitada (respeitando as datas programadas)</label>
+        </div>
+      </div>
+      <div class="actions" style="margin-top:16px">
+        <button id="promotionSave" type="submit">Salvar promoção</button>
+        <button id="promotionCancel" type="button" class="secondary">Limpar formulário</button>
+      </div>
+      <p id="promotionMessage" class="status" aria-live="polite"></p>
+    </form>
+  </section>
+  <section class="panel" style="margin-top:16px">
+    <div class="toolbar" style="justify-content:space-between;align-items:center">
+      <h2 style="margin:0">Promoções cadastradas</h2>
+      <button id="promotionsReload" type="button" class="secondary">Atualizar lista</button>
+    </div>
+    <p id="promotionsSummary" class="status">Carregue a lista para consultar as promoções.</p>
+    <div class="tablewrap">
+      <table class="products-table">
+        <thead><tr><th>Promoção</th><th>Produto</th><th>Desconto</th><th>Período</th><th>Status</th><th>Ações</th></tr></thead>
+        <tbody id="promotionsList"><tr><td colspan="6" class="empty">Nenhuma promoção carregada.</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+</section>
 <section id="expensesView" class="hidden">
 <div class="toolbar"><button id="expensesBack" type="button" class="secondary">← Voltar ao painel</button><span class="muted" style="font-size:13px">GESTÃO INTERNA • DESPESAS</span></div>
 <section class="panel"><h2>Controle de despesas</h2><p class="muted">Registre os gastos da lanchonete. Esta área é exibida somente após o login administrativo.</p>
@@ -152,7 +235,7 @@ const SUPABASE_KEY='sb_publishable_mqt1p-fRc84gpdVzsxxt8w_4B-XGf-l';
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id), brl=n=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(Number(n)||0);
 let allOrders=[],allItems=[],allProducts=[],allPrintJobs=[],filteredOrders=[],filteredItems=[],selectedOrderDetailsId=null;
-let managerProducts=[],productImagePreviewUrl=null;let dailySalesChart=null,monthlySalesChart=null,hourlyOrdersChart=null,deliveryNeighborhoodChart=null;
+let managerProducts=[],promotionProducts=[],managerPromotions=[],promotionSchemaReady=false,productImagePreviewUrl=null,promotionImagePreviewUrl=null;let dailySalesChart=null,monthlySalesChart=null,hourlyOrdersChart=null,deliveryNeighborhoodChart=null;
 const ORDER_SELECT='id,order_number,daily_order_number,business_date,created_at,status,subtotal,total,customer_name,customer_phone,fulfillment_type,delivery_address,notes,delivery_fee,payment_status,payment_method,paid_at,refunded_amount';
 const ITEM_SELECT='id,order_id,product_id,product_name,quantity,unit_price,line_total';
 const ACTIVE_ORDER_STATUSES=['received','preparing','ready'];
@@ -744,6 +827,299 @@ $('productsList').addEventListener('click',async e=>{
   await setManagedProductField(p.id,'visible',!p.visible);
  }
 });
+
+
+// PROMOÇÕES
+function promotionToLocalInput(value){
+ const date=new Date(value);
+ if(Number.isNaN(date.getTime()))return '';
+ return new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);
+}
+function promotionFromLocalInput(value){
+ const date=new Date(value);
+ if(!value||Number.isNaN(date.getTime()))return null;
+ return date.toISOString();
+}
+function promotionProductById(id){return promotionProducts.find(p=>p.id===id)||null}
+function promotionPeriodLabel(p){
+ const fmt=value=>new Date(value).toLocaleString('pt-BR',{timeZone:'America/Maceio'});
+ return fmt(p.starts_at)+' até '+fmt(p.ends_at);
+}
+function promotionState(p){
+ if(!p.is_active)return {label:'Pausada',className:'off'};
+ const now=Date.now();
+ if(new Date(p.ends_at).getTime()<=now)return {label:'Encerrada',className:'off'};
+ if(new Date(p.starts_at).getTime()>now)return {label:'Programada',className:'hidden-state'};
+ return {label:'Em andamento',className:''};
+}
+function promotionDiscountLabel(p){
+ return p.discount_type==='percentage'
+  ? Number(p.discount_value).toLocaleString('pt-BR',{maximumFractionDigits:2})+'% de desconto'
+  : 'Preço: '+brl(p.discount_value);
+}
+function renderPromotionProducts(selectedId){
+ const current=selectedId||$('promotionProduct').value;
+ $('promotionProduct').innerHTML='<option value="">Selecione um produto</option>'+promotionProducts
+  .filter(p=>p.visible!==false)
+  .sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'))
+  .map(p=>'<option value="'+p.id+'">'+esc(p.name)+' — '+brl(p.price)+'</option>').join('');
+ $('promotionProduct').value=current||'';
+}
+async function loadPromotionManager(){
+ promotionSchemaReady=false;
+ $('promotionSave').disabled=true;
+ $('promotionsSummary').textContent='Carregando produtos e promoções...';
+ const productsResult=await db.from('products').select('id,name,price,visible').order('name');
+ if(productsResult.error)throw productsResult.error;
+ promotionProducts=productsResult.data||[];
+ renderPromotionProducts();
+ const promotionsResult=await db.from('product_promotions')
+  .select('id,product_id,title,kind,discount_type,discount_value,starts_at,ends_at,is_active,image_url,created_at,updated_at')
+  .order('starts_at',{ascending:false});
+ if(promotionsResult.error){
+  if(/product_promotions|schema cache|does not exist/i.test(promotionsResult.error.message||'')){
+   managerPromotions=[];
+   renderPromotionManager();
+   $('promotionsSummary').textContent='Prévia visual: a estrutura de promoções ainda não foi aplicada ao banco. Os produtos estão carregados, mas não salve nem tente cadastrar promoções até a liberação da migração.';
+   return;
+  }
+  throw promotionsResult.error;
+ }
+ managerPromotions=promotionsResult.data||[];
+ renderPromotionManager();
+ promotionSchemaReady=true;
+ $('promotionSave').disabled=false;
+}
+function renderPromotionManager(){
+ const productsById=new Map(promotionProducts.map(p=>[p.id,p]));
+ $('promotionsSummary').textContent=managerPromotions.length+' promoção(ões) no histórico. Registros encerrados ou pausados permanecem salvos.';
+ $('promotionsList').innerHTML=managerPromotions.map(p=>{
+  const product=productsById.get(p.product_id);
+  const state=promotionState(p);
+  const canToggle=p.is_active || new Date(p.ends_at).getTime()>Date.now();
+  const toggleLabel=p.is_active?'Pausar':'Reativar';
+  return '<tr><td><strong>'+esc(p.title)+'</strong><br><span class="muted">'+({flash:'Relâmpago',weekly:'Semanal',standard:'Especial'}[p.kind]||'Especial')+'</span></td>'+
+   '<td>'+esc(product?.name||'Produto não encontrado')+'</td>'+
+   '<td>'+esc(promotionDiscountLabel(p))+'</td>'+
+   '<td>'+esc(promotionPeriodLabel(p))+'</td>'+
+   '<td><span class="product-state '+state.className+'">'+state.label+'</span></td>'+
+   '<td><div class="actions"><button type="button" class="secondary" data-promotion-edit="'+p.id+'">Editar</button>'+
+   (canToggle?'<button type="button" class="secondary" data-promotion-toggle="'+p.id+'" data-active="'+String(!p.is_active)+'">'+toggleLabel+'</button>':'')+
+   '</div></td></tr>';
+ }).join('')||'<tr><td colspan="6" class="empty">Nenhuma promoção cadastrada. Use “Nova promoção” para programar a primeira.</td></tr>';
+}
+function showPromotionImagePreview(src,temporary=false){
+ if(promotionImagePreviewUrl){URL.revokeObjectURL(promotionImagePreviewUrl);promotionImagePreviewUrl=null;}
+ const image=$('promotionImagePreview');
+ if(src){
+  image.src=src;
+  image.classList.remove('hidden');
+  $('promotionImagePlaceholder').classList.add('hidden');
+  if(temporary)promotionImagePreviewUrl=src;
+ }else{
+  image.removeAttribute('src');
+  image.classList.add('hidden');
+  $('promotionImagePlaceholder').classList.remove('hidden');
+  $('promotionImagePlaceholder').textContent='Nenhuma foto exclusiva selecionada.';
+ }
+}
+function resetPromotionForm(){
+ $('promotionForm').reset();
+ $('promotionImage').value='';
+ $('promotionRemoveImage').checked=false;
+ showPromotionImagePreview(null);
+ $('promotionId').value='';
+ $('promotionActive').checked=true;
+ $('promotionFormTitle').textContent='Programar promoção';
+ $('promotionSave').textContent='Salvar promoção';
+ $('promotionDiscountType').value='percentage';
+ updatePromotionValueHelp();
+ $('promotionMessage').textContent='';
+}
+function updatePromotionValueHelp(){
+ const fixed=$('promotionDiscountType').value==='fixed_price';
+ $('promotionValueLabel').textContent=fixed?'Preço promocional (R$)':'Desconto (%)';
+ $('promotionDiscountValue').placeholder=fixed?'Ex.: 19,90':'Ex.: 15';
+ $('promotionDiscountValue').step='0.01';
+ $('promotionPriceHint').textContent=fixed
+  ?'Informe o preço final promocional, menor que o preço normal do produto.'
+  :'Informe um percentual entre 0,01 e 99,99.';
+}
+function editPromotion(id){
+ const p=managerPromotions.find(item=>item.id===id);if(!p)return;
+ $('promotionId').value=p.id;
+ $('promotionTitle').value=p.title;
+ renderPromotionProducts(p.product_id);
+ $('promotionProduct').value=p.product_id;
+ $('promotionKind').value=p.kind;
+ $('promotionDiscountType').value=p.discount_type;
+ $('promotionDiscountValue').value=Number(p.discount_value).toFixed(2);
+ $('promotionStartsAt').value=promotionToLocalInput(p.starts_at);
+ $('promotionEndsAt').value=promotionToLocalInput(p.ends_at);
+ $('promotionActive').checked=p.is_active===true;
+ $('promotionImage').value='';
+ $('promotionRemoveImage').checked=false;
+ showPromotionImagePreview(p.image_url&&productImagePath(p.image_url)?p.image_url:null);
+ $('promotionFormTitle').textContent='Editar promoção';
+ $('promotionSave').textContent='Salvar alterações';
+ $('promotionMessage').textContent='Editando “'+p.title+'”.';
+ updatePromotionValueHelp();
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+function validatePromotionOverlap(productId,startsAt,endsAt,id){
+ const start=new Date(startsAt).getTime(),end=new Date(endsAt).getTime();
+ return managerPromotions.find(p=>p.product_id===productId&&p.is_active&&p.id!==id&&
+  new Date(p.starts_at).getTime()<end&&new Date(p.ends_at).getTime()>start);
+}
+async function savePromotion(event){
+ event.preventDefault();
+ if(!promotionSchemaReady){$('promotionMessage').textContent='A estrutura de promoções ainda não está disponível no banco. A gravação está bloqueada nesta prévia.';return}
+ const id=$('promotionId').value||null;
+ const productId=$('promotionProduct').value;
+ const product=promotionProductById(productId);
+ const title=$('promotionTitle').value.trim();
+ const kind=$('promotionKind').value;
+ const discountType=$('promotionDiscountType').value;
+ const discountValue=Number($('promotionDiscountValue').value);
+ const startsAt=promotionFromLocalInput($('promotionStartsAt').value);
+ const endsAt=promotionFromLocalInput($('promotionEndsAt').value);
+ const isActive=$('promotionActive').checked;
+ const imageFile=$('promotionImage').files?.[0]||null;
+ const removeImage=$('promotionRemoveImage').checked;
+ if(!product||!title||!startsAt||!endsAt||new Date(endsAt)<=new Date(startsAt)){
+  $('promotionMessage').textContent='Confira o produto, o nome e o período da promoção.';return;
+ }
+ if(!Number.isFinite(discountValue)||discountValue<=0||
+  (discountType==='percentage'&&discountValue>=100)||
+  (discountType==='fixed_price'&&discountValue>=Number(product.price))){
+  $('promotionMessage').textContent=discountType==='fixed_price'
+   ?'O preço promocional deve ser maior que zero e menor que o preço normal.'
+   :'O percentual deve ser maior que zero e menor que 100.';return;
+ }
+ if(imageFile&&(!['image/jpeg','image/png','image/webp'].includes(imageFile.type)||imageFile.size>5*1024*1024)){
+  $('promotionMessage').textContent='A foto precisa ser JPG, PNG ou WebP e ter no máximo 5 MB.';return;
+ }
+ const overlap=isActive?validatePromotionOverlap(productId,startsAt,endsAt,id):null;
+ if(overlap){
+  $('promotionMessage').textContent='Este produto já possui a promoção “'+overlap.title+'” com período sobreposto. Ajuste as datas ou pause a outra promoção.';return;
+ }
+ const currentPromotion=id?managerPromotions.find(p=>p.id===id):null;
+ const oldImageUrl=currentPromotion?.image_url||null;
+ let nextImageUrl=oldImageUrl;
+ let uploadedPath=null;
+ let databaseSaved=false;
+ const promotionRecordId=id||(imageFile?crypto.randomUUID():null);
+ $('promotionSave').disabled=true;$('promotionSave').textContent='Salvando...';
+ $('promotionMessage').textContent=imageFile?'Enviando foto e salvando promoção...':'Salvando promoção...';
+ try{
+  if(imageFile){
+   const safeName=imageFile.name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g,'-').replace(/^-+|-+$/g,'').slice(-80)||'promocao';
+   uploadedPath='promotions/'+promotionRecordId+'/'+Date.now()+'-'+safeName;
+   const {error:uploadError}=await db.storage.from(PRODUCT_IMAGE_BUCKET).upload(uploadedPath,imageFile,{contentType:imageFile.type,upsert:false,cacheControl:'31536000'});
+   if(uploadError)throw uploadError;
+   const {data:urlData}=db.storage.from(PRODUCT_IMAGE_BUCKET).getPublicUrl(uploadedPath);
+   nextImageUrl=urlData.publicUrl;
+  }else if(removeImage){
+   nextImageUrl=null;
+  }
+  const payload={
+   ...(id||uploadedPath?{id:promotionRecordId}:{}),
+   product_id:productId,title,kind,discount_type:discountType,
+   discount_value:Number(discountValue.toFixed(2)),
+   starts_at:startsAt,ends_at:endsAt,is_active:isActive,
+   image_url:nextImageUrl,updated_at:new Date().toISOString()
+  };
+  const result=id
+   ?await db.from('product_promotions').update(payload).eq('id',id).select('id').single()
+   :await db.from('product_promotions').insert(payload).select('id').single();
+  if(result.error)throw result.error;
+  if(!result.data)throw new Error('O banco não confirmou a gravação da promoção.');
+  databaseSaved=true;
+  if((imageFile||removeImage)&&oldImageUrl){
+   const oldPath=productImagePath(oldImageUrl);
+   if(oldPath&&oldPath!==uploadedPath){
+    const {error:removeError}=await db.storage.from(PRODUCT_IMAGE_BUCKET).remove([oldPath]);
+    if(removeError)console.warn('Foto anterior da promoção mantida no Storage:',removeError);
+   }
+  }
+  resetPromotionForm();
+  $('promotionMessage').textContent=imageFile
+   ?'Promoção salva e foto exclusiva atualizada.'
+   :(removeImage?'Promoção salva e foto exclusiva removida.':'Promoção salva. A foto exclusiva será exibida enquanto a campanha estiver ativa.');
+  await loadPromotionManager();
+ }catch(err){
+  if(uploadedPath&&!databaseSaved){
+   const {error:cleanupError}=await db.storage.from(PRODUCT_IMAGE_BUCKET).remove([uploadedPath]);
+   if(cleanupError)console.warn('Não foi possível remover a foto enviada após falha ao salvar:',cleanupError);
+  }
+  console.error('Erro ao salvar promoção:',err);
+  $('promotionMessage').textContent=String(err.message||'Não foi possível salvar a promoção.').includes('período')
+   ?'Já existe uma promoção deste produto com período sobreposto. Ajuste as datas ou pause a outra promoção.'
+   :'Não foi possível salvar: '+(err.message||'verifique sua conexão e suas permissões.');
+ }finally{
+  $('promotionSave').disabled=!promotionSchemaReady;
+  $('promotionSave').textContent=$('promotionId').value?'Salvar alterações':'Salvar promoção';
+ }
+}
+async function togglePromotion(id,isActive){
+ const promotion=managerPromotions.find(p=>p.id===id);if(!promotion)return;
+ if(isActive&&new Date(promotion.ends_at).getTime()<=Date.now()){
+  alert('O período desta promoção já terminou. Edite as datas antes de reativar.');return;
+ }
+ try{
+  const {data,error}=await db.from('product_promotions').update({is_active:isActive,updated_at:new Date().toISOString()}).eq('id',id).select('id').single();
+  if(error)throw error;if(!data)throw new Error('Nenhuma promoção foi atualizada.');
+  await loadPromotionManager();
+ }catch(err){
+  console.error(err);
+  alert('Não foi possível alterar a promoção. Verifique se existe outra promoção com período sobreposto.');
+ }
+}
+$('promotionsOpen').addEventListener('click',async()=>{
+ $('mainDashboardView').classList.add('hidden');
+ $('productsView').classList.add('hidden');
+ $('expensesView').classList.add('hidden');
+ $('activityView').classList.add('hidden');
+ $('promotionsView').classList.remove('hidden');
+ $('promotionMessage').textContent='';
+ try{await loadPromotionManager()}
+ catch(err){$('promotionsSummary').textContent='Não foi possível carregar as promoções. Verifique as permissões.';console.error(err)}
+});
+$('promotionsBack').addEventListener('click',()=>{$('promotionsView').classList.add('hidden');$('mainDashboardView').classList.remove('hidden')});
+$('promotionNew').addEventListener('click',()=>{resetPromotionForm();renderPromotionProducts();$('promotionTitle').focus();window.scrollTo({top:0,behavior:'smooth'})});
+$('promotionCancel').addEventListener('click',resetPromotionForm);
+$('promotionsReload').addEventListener('click',async()=>{try{await loadPromotionManager()}catch(err){$('promotionsSummary').textContent='Falha ao atualizar as promoções.';console.error(err)}});
+$('promotionForm').addEventListener('submit',savePromotion);
+$('promotionImage').addEventListener('change',()=>{
+ const file=$('promotionImage').files?.[0]||null;
+ if(!file){const current=managerPromotions.find(p=>p.id===$('promotionId').value);showPromotionImagePreview(current?.image_url&&productImagePath(current.image_url)?current.image_url:null);return}
+ if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5*1024*1024){
+  $('promotionImage').value='';
+  $('promotionMessage').textContent='A foto precisa ser JPG, PNG ou WebP e ter no máximo 5 MB.';
+  return;
+ }
+ $('promotionRemoveImage').checked=false;
+ showPromotionImagePreview(URL.createObjectURL(file),true);
+ $('promotionMessage').textContent='Foto selecionada. Ela será enviada ao salvar a promoção.';
+});
+$('promotionRemoveImage').addEventListener('change',()=>{
+ if(!$('promotionRemoveImage').checked){
+  const current=managerPromotions.find(p=>p.id===$('promotionId').value);
+  showPromotionImagePreview(current?.image_url&&productImagePath(current.image_url)?current.image_url:null);
+  return;
+ }
+ $('promotionImage').value='';
+ showPromotionImagePreview(null);
+ $('promotionMessage').textContent='A foto exclusiva será removida somente depois que a alteração for salva.';
+});
+$('promotionDiscountType').addEventListener('change',updatePromotionValueHelp);
+$('promotionsList').addEventListener('click',e=>{
+ const edit=e.target.closest('[data-promotion-edit]');
+ const toggle=e.target.closest('[data-promotion-toggle]');
+ if(edit){editPromotion(edit.dataset.promotionEdit);return}
+ if(toggle)togglePromotion(toggle.dataset.promotionToggle,toggle.dataset.active==='true');
+});
+
 
 const ACTIVITY_ACTION_LABELS={
  order_status_changed:'Status do pedido alterado',
