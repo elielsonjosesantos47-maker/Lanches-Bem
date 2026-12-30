@@ -496,10 +496,13 @@ function render(){
  $('revenue').textContent=brl(revenue);$('orders').textContent=filteredOrders.length;$('units').textContent=units;$('ticket').textContent=brl(filteredOrders.length?revenue/filteredOrders.length:0);
  $('financeProducts').textContent=brl(revenue);$('financeDelivery').textContent=brl(delivery);$('financeTotal').textContent=brl(total);$('financeCancelled').textContent=brl(cancelledTotal);
  const paid=filteredOrders.filter(x=>x.payment_status==='paid'),pending=filteredOrders.filter(x=>x.payment_status==='pending'),unrecorded=filteredOrders.filter(x=>!x.payment_status||x.payment_status==='unrecorded');
- const periodOrderIds=new Set(allOrders.filter(x=>(!start||x.business_date>=start)&&(!end||x.business_date<=end)).map(x=>x.id));
- const refundTotal=allRefunds.filter(x=>periodOrderIds.has(x.order_id)).reduce((sum,x)=>sum+Number(x.amount||0),0);
+ const periodOrdersForRefund=allOrders.filter(x=>(!start||x.business_date>=start)&&(!end||x.business_date<=end));
+ const refundByOrder=new Map();allRefunds.forEach(x=>refundByOrder.set(x.order_id,(refundByOrder.get(x.order_id)||0)+Number(x.amount||0)));
+ const refundAmountFor=o=>Math.max(Number(o.refunded_amount||0),refundByOrder.get(o.id)||0);
+ const refundTotal=periodOrdersForRefund.reduce((sum,o)=>sum+refundAmountFor(o),0);
  const paidGross=paid.reduce((sum,x)=>sum+Number(x.total||0),0);
- $('financeReceived').textContent=brl(Math.max(0,paidGross-refundTotal));$('financePending').textContent=brl(pending.reduce((s,x)=>s+Number(x.total||0),0));$('financeRefunded').textContent=brl(refundTotal);$('financeUnrecorded').textContent=unrecorded.length;
+ const paidRefunds=paid.reduce((sum,o)=>sum+refundAmountFor(o),0);
+ $('financeReceived').textContent=brl(Math.max(0,paidGross-paidRefunds));$('financePending').textContent=brl(pending.reduce((s,x)=>s+Number(x.total||0),0));$('financeRefunded').textContent=brl(refundTotal);$('financeUnrecorded').textContent=unrecorded.length;
  $('financeNote').textContent=filteredOrders.length+' pedidos válidos • '+cancelled.length+' cancelados no período. Faturamento total = produtos + entrega; não representa lucro nem confirmação de pagamento.';
  const map=new Map(allProducts.map(p=>[p.id,{name:p.name,qty:0,value:0}]));
  filteredItems.forEach(it=>{let key=it.product_id;if(!map.has(key)){key='legacy:'+it.product_name;if(!map.has(key))map.set(key,{name:it.product_name||'Produto sem nome',qty:0,value:0})}const x=map.get(key);x.qty+=Number(it.quantity||0);x.value+=Number(it.line_total??(Number(it.quantity||0)*Number(it.unit_price||0)))});
