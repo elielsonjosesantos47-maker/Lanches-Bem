@@ -1,6 +1,6 @@
 {
   "name": "lanches-bem-printer-service",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "description": "Serviço local de impressão automática dos pedidos da Lanches Bem",
@@ -11,7 +11,7 @@
     "start": "node --env-file=.env src/index.js",
     "printers": "node src/list-printers.js",
     "preview": "node src/preview.js",
-    "check": "node --check src/index.js && node --check src/receipt.js && node --check src/list-printers.js && node --check src/preview.js"
+    "check": "node --check src/index.js && node --check src/supabase-rest.js && node --check src/receipt.js && node --check src/list-printers.js && node --check src/preview.js"
   },
   "dependencies": {
     "pdf-to-printer": "5.8.1",

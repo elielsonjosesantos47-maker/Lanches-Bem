@@ -27,14 +27,18 @@ Aplicativo Node.js para Windows que consulta a fila do Supabase pela API REST/RP
 
 - O serviço chama `claim_print_job()` e `finish_print_job()` pela API REST do Supabase; não consulta diretamente a fila para decidir o que imprimir. Ele consulta apenas `orders.order_number` para identificar o cupom.
 - Os jobs são processados sequencialmente, com uma única instância local protegida por arquivo de bloqueio.
+- O agente envia um sinal de presença ao Supabase a cada 15 segundos (configurável por `AGENT_HEARTBEAT_INTERVAL_MS`). O painel considera o agente ativo quando recebeu um sinal nos últimos 60 segundos.
+- O sinal confirma que o processo Node.js está executando e consegue se comunicar com o Supabase; não confirma, sozinho, que há papel ou que o equipamento está fisicamente disponível.
+- Cada job passa a registrar `started_at`. O painel sinaliza tarefas que permanecem em `printing` por mais de 5 minutos para conferência.
 - O serviço não tenta recuperar nem reimprimir automaticamente jobs que já estejam como `printing` ou `failed`. Isso evita duplicações silenciosas.
 - Se a impressora receber o cupom, mas a confirmação ao banco falhar, confira o papel fisicamente antes de qualquer reprocessamento.
+- Se o agente parar de enviar sinais, o painel mostrará que não há comunicação recente. Verifique o computador Windows, o processo Node.js e a conexão com a internet.
 - A chave `service_role` tem privilégios elevados. Mantenha o arquivo `.env` apenas no computador protegido, restrinja o acesso à conta Windows e nunca compartilhe ou versione o arquivo.
 - A pasta `.env` está excluída pelo `.gitignore`; o repositório contém somente `.env.example` sem segredo real.
 
 ## Situação inicial da fila
 
-Na verificação feita em 28/12/2026, havia 89 jobs `printed`, 1 job `printing` e nenhum `pending`. O job já marcado como `printing` não será retomado por este serviço. Novos pedidos adicionados à fila como `pending` serão processados após o serviço ser iniciado.
+A situação atual da fila deve ser conferida no painel administrativo. Jobs antigos marcados como `printing` exigem conferência física antes de qualquer reprocessamento; o sistema não os reimprime automaticamente.
 
 ## Próximo passo após a instalação
 
