@@ -225,7 +225,7 @@ const SUPABASE_KEY='sb_publishable_mqt1p-fRc84gpdVzsxxt8w_4B-XGf-l';
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id), brl=n=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(Number(n)||0);
 let allOrders=[],allItems=[],allProducts=[],allPrintJobs=[],filteredOrders=[],filteredItems=[],selectedOrderDetailsId=null;
-let managerProducts=[],managerPromotions=[],productImagePreviewUrl=null;let dailySalesChart=null,monthlySalesChart=null,hourlyOrdersChart=null,deliveryNeighborhoodChart=null;
+let managerProducts=[],promotionProducts=[],managerPromotions=[],productImagePreviewUrl=null;let dailySalesChart=null,monthlySalesChart=null,hourlyOrdersChart=null,deliveryNeighborhoodChart=null;
 const ORDER_SELECT='id,order_number,daily_order_number,business_date,created_at,status,subtotal,total,customer_name,customer_phone,fulfillment_type,delivery_address,notes,delivery_fee,payment_status,payment_method,paid_at,refunded_amount';
 const ITEM_SELECT='id,order_id,product_id,product_name,quantity,unit_price,line_total';
 const ACTIVE_ORDER_STATUSES=['received','preparing','ready'];
@@ -830,7 +830,7 @@ function promotionFromLocalInput(value){
  if(!value||Number.isNaN(date.getTime()))return null;
  return date.toISOString();
 }
-function promotionProductById(id){return managerProducts.find(p=>p.id===id)||null}
+function promotionProductById(id){return promotionProducts.find(p=>p.id===id)||null}
 function promotionPeriodLabel(p){
  const fmt=value=>new Date(value).toLocaleString('pt-BR',{timeZone:'America/Maceio'});
  return fmt(p.starts_at)+' até '+fmt(p.ends_at);
@@ -849,7 +849,7 @@ function promotionDiscountLabel(p){
 }
 function renderPromotionProducts(selectedId){
  const current=selectedId||$('promotionProduct').value;
- $('promotionProduct').innerHTML='<option value="">Selecione um produto</option>'+managerProducts
+ $('promotionProduct').innerHTML='<option value="">Selecione um produto</option>'+promotionProducts
   .filter(p=>p.visible!==false)
   .sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'))
   .map(p=>'<option value="'+p.id+'">'+esc(p.name)+' — '+brl(p.price)+'</option>').join('');
@@ -863,13 +863,13 @@ async function loadPromotionManager(){
  ]);
  if(productsResult.error)throw productsResult.error;
  if(promotionsResult.error)throw promotionsResult.error;
- managerProducts=productsResult.data||[];
+ promotionProducts=productsResult.data||[];
  managerPromotions=promotionsResult.data||[];
  renderPromotionProducts();
  renderPromotionManager();
 }
 function renderPromotionManager(){
- const productsById=new Map(managerProducts.map(p=>[p.id,p]));
+ const productsById=new Map(promotionProducts.map(p=>[p.id,p]));
  $('promotionsSummary').textContent=managerPromotions.length+' promoção(ões) no histórico. Registros encerrados ou pausados permanecem salvos.';
  $('promotionsList').innerHTML=managerPromotions.map(p=>{
   const product=productsById.get(p.product_id);
