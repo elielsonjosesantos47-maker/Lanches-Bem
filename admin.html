@@ -607,7 +607,7 @@ async function saveOrderPayment(id){
  const status=$('paymentStatusInput')?.value,method=$('paymentMethodInput')?.value,order=allOrders.find(x=>x.id===id);if(!order)return;
  if(!['unrecorded','pending','paid'].includes(status)){alert('Para registrar uma devolução, utilize a seção Registrar devolução.');return}
  if(status==='paid'&&!method){alert('Selecione a forma de pagamento antes de marcar como pago.');return}
- const updates={payment_status:status,payment_method:method||null,refunded_amount:0};
+ const updates={payment_status:status,payment_method:method||null};
  const button=document.querySelector('[data-payment-save="'+id+'"]');if(button){button.disabled=true;button.textContent='Salvando...'}
  if(status==='paid'&&order.payment_status!=='paid')updates.paid_at=new Date().toISOString();
  if(status==='unrecorded'||status==='pending')updates.paid_at=null;
