@@ -1043,7 +1043,9 @@ async function savePromotion(event){
    }
   }
   resetPromotionForm();
-  $('promotionMessage').textContent='Promoção salva. A foto exclusiva será exibida enquanto a campanha estiver ativa.';
+  $('promotionMessage').textContent=imageFile
+   ?'Promoção salva e foto exclusiva atualizada.'
+   :(removeImage?'Promoção salva e foto exclusiva removida.':'Promoção salva. A foto exclusiva será exibida enquanto a campanha estiver ativa.');
   await loadPromotionManager();
  }catch(err){
   if(uploadedPath&&!databaseSaved){
@@ -1101,7 +1103,11 @@ $('promotionImage').addEventListener('change',()=>{
  $('promotionMessage').textContent='Foto selecionada. Ela será enviada ao salvar a promoção.';
 });
 $('promotionRemoveImage').addEventListener('change',()=>{
- if(!$('promotionRemoveImage').checked)return;
+ if(!$('promotionRemoveImage').checked){
+  const current=managerPromotions.find(p=>p.id===$('promotionId').value);
+  showPromotionImagePreview(current?.image_url&&productImagePath(current.image_url)?current.image_url:null);
+  return;
+ }
  $('promotionImage').value='';
  showPromotionImagePreview(null);
  $('promotionMessage').textContent='A foto exclusiva será removida somente depois que a alteração for salva.';
