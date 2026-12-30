@@ -235,7 +235,7 @@ const SUPABASE_KEY='sb_publishable_mqt1p-fRc84gpdVzsxxt8w_4B-XGf-l';
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id), brl=n=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(Number(n)||0);
 let allOrders=[],allItems=[],allProducts=[],allPrintJobs=[],filteredOrders=[],filteredItems=[],selectedOrderDetailsId=null;
-let managerProducts=[],promotionProducts=[],managerPromotions=[],promotionSchemaReady=false,productImagePreviewUrl=null;let dailySalesChart=null,monthlySalesChart=null,hourlyOrdersChart=null,deliveryNeighborhoodChart=null;
+let managerProducts=[],promotionProducts=[],managerPromotions=[],promotionSchemaReady=false,productImagePreviewUrl=null,promotionImagePreviewUrl=null;let dailySalesChart=null,monthlySalesChart=null,hourlyOrdersChart=null,deliveryNeighborhoodChart=null;
 const ORDER_SELECT='id,order_number,daily_order_number,business_date,created_at,status,subtotal,total,customer_name,customer_phone,fulfillment_type,delivery_address,notes,delivery_fee,payment_status,payment_method,paid_at,refunded_amount';
 const ITEM_SELECT='id,order_id,product_id,product_name,quantity,unit_price,line_total';
 const ACTIVE_ORDER_STATUSES=['received','preparing','ready'];
