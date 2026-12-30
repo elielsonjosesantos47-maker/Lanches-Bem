@@ -168,9 +168,10 @@ function costingRenderSales() {
     $c('costSalesMessage').textContent = 'A data inicial não pode ser posterior à data final.';
     return;
   }
-  const validOrders = allOrders.filter(order => !isCancelled(order.status) &&
-    (!from || String(order.created_at || '').slice(0, 10) >= from) &&
-    (!to || String(order.created_at || '').slice(0, 10) <= to));
+  const validOrders = allOrders.filter(order => {
+    const orderDate = order.business_date || String(order.created_at || '').slice(0, 10);
+    return !isCancelled(order.status) && (!from || orderDate >= from) && (!to || orderDate <= to);
+  });
   const validOrderIds = new Set(validOrders.map(order => order.id));
   const grouped = new Map();
   for (const item of allItems) {
