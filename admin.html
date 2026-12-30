@@ -558,7 +558,7 @@ function renderCharts(){
  const days=[...dayMap.keys()].sort(),months=[...monthMap.keys()].sort();
  const dateLabel=s=>{const [y,m,d]=s.split('-');return d+'/'+m+'/'+y};
  const monthLabel=s=>{const [y,m]=s.split('-');return m+'/'+y};
- const common={responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>['Pedidos','Unidades','Entregas'].includes(ctx.dataset.label)?ctx.dataset.label+': '+ctx.parsed.y:ctx.dataset.label+': '+brl(ctx.parsed.y)}}}};
+ const common={responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>{const value=ctx.chart.options.indexAxis==='y'?ctx.parsed.x:ctx.parsed.y;return ['Pedidos','Unidades','Entregas'].includes(ctx.dataset.label)?ctx.dataset.label+': '+value:ctx.dataset.label+': '+brl(value)}}}}};
  if(dailySalesChart)dailySalesChart.destroy();
  dailySalesChart=new Chart($('dailySalesChart'),{type:'line',data:{labels:days.map(dateLabel),datasets:[{label:'Faturamento',data:days.map(k=>dayMap.get(k)),borderColor:'#e87522',backgroundColor:'rgba(232,117,34,.14)',fill:true,tension:.3,pointRadius:3,pointHoverRadius:5}]},options:{...common,scales:{y:{beginAtZero:true,ticks:{callback:v=>'R$ '+Number(v).toLocaleString('pt-BR')}}}}});
  if(monthlySalesChart)monthlySalesChart.destroy();
