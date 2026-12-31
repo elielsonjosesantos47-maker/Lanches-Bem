@@ -30,6 +30,31 @@
 .costing-form-grid input,.costing-form-grid select{width:100%;padding:11px;border:1px solid #d6d9de;border-radius:9px;background:#fff;font:inherit}
 .costing-table{min-width:850px}
 @media(max-width:600px){.costing-form-grid{grid-template-columns:1fr}.costing-form-grid .full{grid-column:auto}.costing-tabs{gap:6px}.costing-tabs button{flex:1 1 auto}}
+
+.brand-preview-head{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.brand-preview-filters{display:flex;gap:8px;flex-wrap:wrap}
+.brand-preview-filters button.active{background:#6d28d9;border-color:#6d28d9;color:#fff}
+.brand-preview-filters button[data-brand-filter="lanches_bem"].active{background:#c85a0a;border-color:#c85a0a}
+.brand-preview-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0}
+.brand-preview-metrics .metric{min-width:0}
+.brand-preview-metrics small{display:block;color:#6b7280;font-size:12px}
+.brand-preview-metrics strong{display:block;margin-top:7px;font-size:22px;overflow-wrap:anywhere}
+.brand-preview-chart{display:grid;gap:14px;margin-top:15px}
+.brand-bar-row>div:first-child{display:flex;justify-content:space-between;gap:12px;margin-bottom:6px;font-size:13px}
+.brand-bar-track{height:13px;overflow:hidden;border-radius:999px;background:#eee7f4}
+.brand-bar-track span{display:block;height:100%;border-radius:999px}
+.brand-preview-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.brand-preview-form .full{grid-column:1/-1}
+.brand-preview-form label{display:block;margin:0 0 5px;font-size:12px;font-weight:800;color:#374151}
+.brand-preview-form input,.brand-preview-form textarea,.brand-preview-form select{width:100%;min-height:40px;padding:9px 11px;border:1px solid #d9dce3;border-radius:10px;background:#fff;color:#1f2937;font:inherit}
+.brand-preview-form textarea{min-height:105px;resize:vertical;font-size:13px;line-height:1.45}
+.brand-preview-help{color:#6b7280;font-size:12px;line-height:1.5}
+.brand-preview-table{width:100%;border-collapse:collapse;min-width:690px}
+.brand-preview-table th,.brand-preview-table td{padding:11px 10px;border-bottom:1px solid #eceef2;text-align:left;vertical-align:top;font-size:13px}
+.brand-preview-table th{background:#f8f7fa;color:#555;font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+.brand-preview-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.brand-preview-notice{padding:12px 14px;border:1px solid #e5d5f6;border-radius:12px;background:#faf5ff;color:#5b287e;font-size:12px;line-height:1.55}
+@media(max-width:760px){.brand-preview-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.brand-preview-form{grid-template-columns:1fr}.brand-preview-form .full{grid-column:auto}}
 </style></head>
 <body>
 <header><div><strong>LANCHES BEM</strong><br><span>PAINEL ADMINISTRATIVO DE VENDAS</span></div><button id="logout" class="secondary hidden">Sair</button></header>
@@ -37,7 +62,7 @@
 <section id="login" class="panel login"><h1>Acesso administrativo</h1><p class="muted">Entre com o e-mail autorizado para consultar as vendas.</p><form id="loginForm"><label for="email">E-mail</label><input id="email" type="email" autocomplete="username" required value="elielsonjose.santos47@gmail.com"><label for="password">Senha</label><input id="password" type="password" autocomplete="current-password" required><p id="loginError" class="error"></p><button id="loginBtn" type="submit">Entrar no painel</button></form><p style="margin:14px 0 0"><button id="forgotBtn" type="button" class="secondary">Esqueci minha senha</button></p><p id="resetMessage" class="status"></p><form id="newPasswordForm" class="hidden"><label for="newPassword">Nova senha</label><input id="newPassword" type="password" minlength="8" autocomplete="new-password" required><button type="submit" style="margin-top:12px">Salvar nova senha</button></form></section>
 <section id="dashboard" class="hidden">
 <div id="mainDashboardView">
-<div class="toolbar"><div><label for="from">De</label><input id="from" type="date"></div><div><label for="to">Até</label><input id="to" type="date"></div><button id="apply">Aplicar período</button><button id="export" class="secondary">Exportar Excel</button><button id="expensesOpen" type="button" class="secondary" style="margin-left:auto;font-size:12px;padding:8px 11px">Área interna</button><button id="activityOpen" type="button" class="secondary" style="font-size:12px;padding:8px 11px">Histórico de atividades</button><button id="productsOpen" type="button" class="secondary" style="font-size:12px;padding:8px 11px">Gerenciar cardápio</button><button id="promotionsOpen" type="button" class="secondary" style="font-size:12px;padding:8px 11px">Promoções</button><button id="costingOpen" type="button" class="secondary" style="font-size:12px;padding:8px 11px">Ficha técnica e custos</button></div>
+<div class="toolbar"><div><label for="from">De</label><input id="from" type="date"></div><div><label for="to">Até</label><input id="to" type="date"></div><button id="apply">Aplicar período</button><button id="export" class="secondary">Exportar Excel</button><button id="expensesOpen" type="button" class="secondary" style="margin-left:auto;font-size:12px;padding:8px 11px">Área interna</button><button id="activityOpen" type="button" class="secondary" style="font-size:12px;padding:8px 11px">Histórico de atividades</button><button id="productsOpen" type="button" class="secondary" style="font-size:12px;padding:8px 11px">Gerenciar cardápio</button><button id="promotionsOpen" type="button" class="secondary" style="font-size:12px;padding:8px 11px">Promoções</button><button id="costingOpen" type="button" class="secondary" style="font-size:12px;padding:8px 11px">Ficha técnica e custos</button><button id="brandsOpen" type="button" class="secondary" style="font-size:12px;padding:8px 11px">Multimarcas / Good Açaí</button></div>
 <section class="panel" id="storefrontPanel" style="margin:18px 0">
   <div class="toolbar" style="justify-content:space-between;align-items:center">
     <h2 style="margin:0">Funcionamento e pedidos online</h2>
@@ -351,7 +376,40 @@
         <tbody id="activityList"><tr><td colspan="5" class="empty">Nenhum histórico carregado.</td></tr></tbody>
       </table>
     </div>
+  <section id="brandManagementView" class="hidden">
+  <div class="toolbar"><button id="brandBack" type="button" class="secondary">← Voltar ao painel</button><span class="muted" style="font-size:13px">GESTÃO MULTIMARCAS</span></div>
+  <section class="panel">
+    <div class="brand-preview-head"><div><h2 style="margin:0">LANCHES BEM + Good Açaí</h2><p class="muted" style="margin:5px 0 0">Um único painel, com catálogo, operação e leitura financeira por marca.</p></div><div class="brand-preview-filters"><button type="button" class="secondary active" data-brand-filter="all">Consolidado</button><button type="button" class="secondary" data-brand-filter="lanches_bem">LANCHES BEM</button><button type="button" class="secondary" data-brand-filter="good_acai">Good Açaí</button></div></div>
+    <div class="brand-preview-metrics"><div class="metric"><small>Faturamento no recorte</small><strong id="brandRevenue">R$ 0,00</strong></div><div class="metric"><small>Pedidos</small><strong id="brandOrders">0</strong></div><div class="metric"><small>Ticket médio</small><strong id="brandTicket">R$ 0,00</strong></div><div class="metric"><small>Lucro estimado</small><strong id="brandProfit">—</strong></div></div>
+    <p id="brandProfitNote" class="status"></p><div class="brand-preview-chart" id="brandCompareChart"></div>
+    <div class="tablewrap" style="margin-top:16px"><table class="brand-preview-table"><thead><tr><th>Marca</th><th>Pedidos</th><th>Faturamento</th><th>Ticket médio</th></tr></thead><tbody id="brandCompareTable"></tbody></table></div>
+    <p id="brandDataNotice" class="brand-preview-notice" style="margin-top:14px"></p>
   </section>
+  <section class="panel" style="margin-top:16px">
+    <div class="brand-preview-head"><div><h2 style="margin:0">Catálogo Good Açaí</h2><p id="gaAdminBrandHint" class="muted" style="margin:5px 0 0">Cadastros exclusivos da segunda marca.</p></div><div class="brand-preview-actions"><button id="gaAdminOpenLanches" type="button" class="secondary">Gerenciar LANCHES BEM</button><button id="gaAdminClearDemoOrders" type="button" class="secondary">Limpar pedidos de teste</button></div></div>
+    <div id="gaAdminEditorPanel">
+      <div class="brand-preview-head" style="margin:14px 0"><h3 id="gaAdminFormTitle" style="margin:0">Cadastrar produto Good Açaí</h3><span id="gaAdminProductCount" class="muted"></span></div>
+      <form id="gaAdminProductForm" class="brand-preview-form">
+        <input type="hidden" id="gaAdminProductId">
+        <div><label for="gaAdminProductName">Nome do produto</label><input id="gaAdminProductName" maxlength="100" required placeholder="Ex.: Açaí Tradicional"></div>
+        <div><label for="gaAdminCategory">Categoria</label><input id="gaAdminCategory" maxlength="60" required placeholder="Ex.: Açaí"></div>
+        <div class="full"><label for="gaAdminDescription">Descrição</label><input id="gaAdminDescription" maxlength="300" placeholder="Descrição que aparecerá no cardápio"></div>
+        <div><label for="gaAdminEmoji">Ícone ilustrativo</label><input id="gaAdminEmoji" maxlength="8" value="🍇"></div>
+        <div><label for="gaAdminImage">URL segura da foto (https)</label><input id="gaAdminImage" type="url" placeholder="https://..."></div>
+        <div><label for="gaAdminAvailability">Disponibilidade</label><select id="gaAdminAvailability"><option value="true">Disponível</option><option value="false">Esgotado</option></select></div>
+        <div><label for="gaAdminVisibility">Exibição</label><select id="gaAdminVisibility"><option value="true">Visível</option><option value="false">Oculto</option></select></div>
+        <div class="full"><label for="gaAdminSizes">Tamanhos e preços — um por linha</label><textarea id="gaAdminSizes" required placeholder="300 ml | 16,90&#10;500 ml | 22,90"></textarea><p class="brand-preview-help">Formato: nome do tamanho | preço. Ex.: 500 ml | 22,90</p></div>
+        <div class="full"><label for="gaAdminOptions">Acompanhamentos e adicionais — um por linha</label><textarea id="gaAdminOptions" placeholder="Acompanhamentos | Banana | 0,00 | 3 | 3&#10;Adicionais pagos | Creme de avelã | 4,00 | 2 | 0"></textarea><p class="brand-preview-help">Formato: grupo | opção | preço por unidade | máximo por produto | quantidade grátis do grupo. Repita a quantidade grátis nas linhas do mesmo grupo. Preço 0,00 significa incluído.</p></div>
+        <div class="full brand-preview-actions"><button id="gaAdminSave" type="submit">Salvar produto</button><button id="gaAdminCancel" type="button" class="secondary">Limpar formulário</button></div>
+        <p id="gaAdminMessage" class="status full" aria-live="polite"></p>
+      </form>
+      <h3 style="margin:20px 0 8px">Produtos cadastrados na prévia Good Açaí</h3>
+      <div class="tablewrap"><table class="brand-preview-table"><thead><tr><th>Produto</th><th>Tamanhos / preços</th><th>Opções</th><th>Status</th><th>Ações</th></tr></thead><tbody id="gaAdminProductList"></tbody></table></div>
+      <p class="brand-preview-notice" style="margin-top:14px"><strong>Dados de demonstração:</strong> o catálogo Good Açaí e os pedidos de teste são salvos somente no armazenamento local deste navegador. Não alteram o cardápio, o Supabase ou os pedidos reais da LANCHES BEM. A ativação do catálogo compartilhado dependerá da migração e dos testes de backend.</p>
+    </div>
+  </section>
+</section>
+</section>
 </section>
 </section></main>
 <script>
@@ -1348,4 +1406,4 @@ $('expensesList').addEventListener('click',async e=>{const edit=e.target.closest
 $('expenseFilter').addEventListener('click',renderExpenses);
 $('expenseExport').addEventListener('click',()=>{if(!window.XLSX){alert('Biblioteca Excel indisponível.');return}const rows=expenseRange().map(x=>({Data:x.expense_date,Descricao:x.description,Categoria:x.category,Tipo:x.expense_type==='fixed'?'Fixa':'Variável',Valor:Number(x.amount),Observacoes:x.notes||''}));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'Despesas');XLSX.writeFile(wb,'lanches-bem-despesas-'+new Date().toISOString().slice(0,10)+'.xlsx')});
 
-</script><script src="costing.js"></script></body></html>
+</script><script src="costing.js"></script><script src="multibrand-preview.js"></script></body></html>
