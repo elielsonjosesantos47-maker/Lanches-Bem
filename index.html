@@ -606,6 +606,13 @@
     .good-acai-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
     .good-acai-chip { padding: 7px 10px; border: 1px solid #e6d9f4; border-radius: 999px; background: #fff; color: #554168; font-size: .76rem; font-weight: 750; }
     .good-acai-note { margin-top: 14px; padding: 12px 14px; border-radius: 13px; background: #f7f0ff; color: #5b4772; font-size: .78rem; }
+    .good-acai-options { display: grid; gap: 8px; margin-top: 12px; }
+    .good-acai-option { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 10px; border: 1px solid #eee5f6; border-radius: 11px; background: #fff; color: #554168; font-size: .82rem; }
+    .good-acai-option small { display: block; color: #9487a0; font-size: .68rem; }
+    .good-acai-stepper { display: inline-flex; align-items: center; gap: 9px; flex: 0 0 auto; }
+    .good-acai-stepper button { width: 29px; height: 29px; border: 1px solid #e2d3f2; border-radius: 9px; background: #f5edff; color: #5b21b6; font-size: 1rem; font-weight: 950; cursor: pointer; }
+    .good-acai-stepper output { min-width: 14px; color: #32164f; font-weight: 900; text-align: center; }
+
     .good-acai-return { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; margin-top: 20px; padding: 0 17px; border: 0; border-radius: 12px; background: #6d28d9; color: #fff; font-weight: 900; cursor: pointer; }
     @media (max-width: 700px) {
       .store-switch { min-height: 40px; padding: 0 10px; font-size: .76rem; }
@@ -695,10 +702,10 @@
         <h3 id="goodAcaiCustomizerTitle">Como será a personalização</h3>
         <p>Prévia do formato de escolha. Os grupos, opções, limites e preços serão totalmente editáveis pelo administrador.</p>
         <div class="good-acai-groups">
-          <div class="good-acai-group"><strong>Grupo: Acompanhamentos</strong><small>Exemplos ilustrativos de opções</small><div class="good-acai-chips"><span class="good-acai-chip">Banana</span><span class="good-acai-chip">Granola</span><span class="good-acai-chip">Leite em pó</span><span class="good-acai-chip">Paçoca</span></div></div>
-          <div class="good-acai-group"><strong>Grupo: Adicionais</strong><small>Opções que poderão ter cobrança por unidade</small><div class="good-acai-chips"><span class="good-acai-chip">Leite condensado</span><span class="good-acai-chip">Creme de avelã</span><span class="good-acai-chip">Ovomaltine</span><span class="good-acai-chip">Frutas extras</span></div></div>
+          <div class="good-acai-group"><strong>Grupo: Acompanhamentos</strong><small>Exemplo de seleção por quantidade</small><div class="good-acai-options"><div class="good-acai-option"><span>🍌 Banana<small>Exemplo de acompanhamento</small></span><span class="good-acai-stepper"><button type="button" data-ga-qty="banana" data-ga-delta="-1" aria-label="Diminuir banana">−</button><output id="gaQtyBanana">0</output><button type="button" data-ga-qty="banana" data-ga-delta="1" aria-label="Aumentar banana">+</button></span></div><div class="good-acai-option"><span>Granola<small>Exemplo de acompanhamento</small></span><span class="good-acai-stepper"><button type="button" data-ga-qty="granola" data-ga-delta="-1" aria-label="Diminuir granola">−</button><output id="gaQtyGranola">0</output><button type="button" data-ga-qty="granola" data-ga-delta="1" aria-label="Aumentar granola">+</button></span></div><div class="good-acai-option"><span>Leite em pó<small>Exemplo de acompanhamento</small></span><span class="good-acai-stepper"><button type="button" data-ga-qty="leite-po" data-ga-delta="-1" aria-label="Diminuir leite em pó">−</button><output id="gaQtyLeitePo">0</output><button type="button" data-ga-qty="leite-po" data-ga-delta="1" aria-label="Aumentar leite em pó">+</button></span></div></div></div>
+          <div class="good-acai-group"><strong>Grupo: Adicionais</strong><small>Exemplo de adicionais com quantidade</small><div class="good-acai-options"><div class="good-acai-option"><span>Leite condensado<small>Exemplo de adicional</small></span><span class="good-acai-stepper"><button type="button" data-ga-qty="leite-condensado" data-ga-delta="-1" aria-label="Diminuir leite condensado">−</button><output id="gaQtyLeiteCondensado">0</output><button type="button" data-ga-qty="leite-condensado" data-ga-delta="1" aria-label="Aumentar leite condensado">+</button></span></div><div class="good-acai-option"><span>Creme de avelã<small>Exemplo de adicional</small></span><span class="good-acai-stepper"><button type="button" data-ga-qty="creme-avelã" data-ga-delta="-1" aria-label="Diminuir creme de avelã">−</button><output id="gaQtyCremeAvela">0</output><button type="button" data-ga-qty="creme-avelã" data-ga-delta="1" aria-label="Aumentar creme de avelã">+</button></span></div></div></div>
         </div>
-        <div class="good-acai-note">Esta é uma prévia visual, não um cardápio ativo. Os itens acima são apenas exemplos de apresentação; ainda não existem produtos Good Açaí cadastrados e nenhum pedido de açaí será enviado nesta etapa.</div>
+        <div class="good-acai-note">Demonstração interativa: ajuste a quantidade de cada opção. O limite máximo de 3 por opção é apenas visual; no sistema final, o administrador definirá limites, quantidades gratuitas e preços. Esta prévia não registra pedidos.</div><p id="goodAcaiSelectedSummary" class="good-acai-note" aria-live="polite">Adicionais selecionados: 0 unidades</p>
       </section>
       <button id="goodAcaiReturn" class="good-acai-return" type="button">← Voltar para LANCHES BEM</button>
     </section>
@@ -1580,6 +1587,22 @@ try {
       if (themeMeta) themeMeta.setAttribute('content', isAcai ? '#6d28d9' : '#c85a0a');
       if (isAcai) window.scrollTo({ top: 0, behavior: 'smooth' });
     }
+
+    var demoQuantities = { banana: 0, granola: 0, 'leite-po': 0, 'leite-condensado': 0, 'creme-avelã': 0 };
+    var demoOutputs = { banana: 'gaQtyBanana', granola: 'gaQtyGranola', 'leite-po': 'gaQtyLeitePo', 'leite-condensado': 'gaQtyLeiteCondensado', 'creme-avelã': 'gaQtyCremeAvela' };
+    preview.addEventListener('click', function (event) {
+      var control = event.target.closest('[data-ga-qty]');
+      if (!control) return;
+      var key = control.getAttribute('data-ga-qty');
+      if (!Object.prototype.hasOwnProperty.call(demoQuantities, key)) return;
+      var delta = Number(control.getAttribute('data-ga-delta'));
+      demoQuantities[key] = Math.max(0, Math.min(3, demoQuantities[key] + delta));
+      var output = document.getElementById(demoOutputs[key]);
+      if (output) output.textContent = String(demoQuantities[key]);
+      var total = Object.keys(demoQuantities).reduce(function (sum, item) { return sum + demoQuantities[item]; }, 0);
+      var summary = document.getElementById('goodAcaiSelectedSummary');
+      if (summary) summary.textContent = 'Adicionais selecionados: ' + total + (total === 1 ? ' unidade' : ' unidades');
+    });
 
     switchButton.addEventListener('click', function () {
       setBrand(activeBrand === 'good_acai' ? 'lanches_bem' : 'good_acai');
