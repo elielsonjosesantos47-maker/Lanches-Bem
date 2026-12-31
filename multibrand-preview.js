@@ -596,7 +596,7 @@
     document.querySelectorAll('[data-brand-filter]').forEach(button => button.addEventListener('click', () => setFilter(button.getAttribute('data-brand-filter'))));
     // O formulário já abre pronto para um novo cadastro; a ação de limpar usa gaAdminCancel.
     $('gaAdminCancel').addEventListener('click', resetForm);
-    $('gaAdminProductList').addEventListener('click', event => {
+    $('gaAdminProductList').addEventListener('click', async event => {
       const edit = event.target.closest('[data-ga-admin-edit]');
       const remove = event.target.closest('[data-ga-admin-delete]');
       if (edit) {
