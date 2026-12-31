@@ -558,7 +558,7 @@
       document.querySelectorAll('[data-brand-filter]').forEach(button => {
         button.classList.toggle('active', button.getAttribute('data-brand-filter') === filter);
       });
-      $('gaAdminEditorPanel').classList.toggle('hidden', filter === 'lanches_bem');
+      $('gaAdminEditorPanel').classList.toggle('hidden', filter !== 'good_acai');
       $('gaAdminBrandHint').textContent = filter === 'lanches_bem'
         ? 'O catálogo LANCHES BEM continua sendo gerenciado pelo botão “Gerenciar cardápio”.'
         : filter === 'good_acai'
