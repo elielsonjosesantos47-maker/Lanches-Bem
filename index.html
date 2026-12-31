@@ -527,6 +527,62 @@
     }
     .store-switch:hover { transform: translateY(-1px); filter: brightness(1.06); }
     .store-switch[aria-pressed="true"] { border-color: #f0abfc; background: #fff; color: #5b21b6; }
+    .ga-catalog-heading{display:flex;justify-content:space-between;align-items:end;gap:14px;margin:30px 0 14px}
+    .ga-catalog-heading h3{margin:3px 0 0;font-size:clamp(1.35rem,3vw,1.9rem);color:#321052}
+    .ga-muted{color:#756582;font-size:.82rem}
+    .ga-categories{display:flex;gap:8px;overflow-x:auto;padding:2px 1px 13px}
+    .ga-category{flex:0 0 auto;padding:9px 15px;border:1px solid #e7d6f7;border-radius:999px;background:#fff;color:#542080;font-size:.82rem;font-weight:850}
+    .ga-category.active{background:#6d28d9;color:#fff;border-color:#6d28d9}
+    .ga-product-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding-bottom:20px}
+    .ga-product-card{display:flex;flex-direction:column;overflow:hidden;border:1px solid #e8dcf5;border-radius:19px;background:#fff;box-shadow:0 7px 22px rgba(76,29,149,.07)}
+    .ga-product-art{min-height:145px;display:grid;place-items:center;background:radial-gradient(circle at 70% 20%,#f3e8ff,#ddd0fb 62%,#c4b5fd);font-size:4.5rem}
+    .ga-product-body{display:flex;flex:1;flex-direction:column;padding:15px}
+    .ga-product-category{color:#7c3aed;font-size:.68rem;font-weight:950;letter-spacing:.1em;text-transform:uppercase}
+    .ga-product-body h4{margin:5px 0;font-size:1rem;color:#321052}
+    .ga-product-body p{margin:0 0 14px;color:#756582;font-size:.78rem;line-height:1.45}
+    .ga-product-bottom{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:auto}
+    .ga-product-price{color:#4c1d95;font-weight:950;font-size:1.06rem}
+    .ga-primary-button{min-height:43px;padding:0 16px;border:0;border-radius:12px;background:#6d28d9;color:#fff;font-weight:900}
+    .ga-primary-button:hover{filter:brightness(1.06)}
+    .ga-preview-note{margin:10px 0 22px;padding:12px 15px;border:1px solid #e9d5ff;border-radius:13px;background:#faf5ff;color:#65418a;font-size:.78rem;line-height:1.5}
+    .ga-modal{position:fixed;inset:0;z-index:220;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(28,10,48,.67);overflow:auto}
+    .ga-modal.hidden{display:none!important}
+    .ga-modal-card{width:min(650px,100%);max-height:min(92vh,900px);overflow:auto;border-radius:22px;background:#fff;color:#29113e;box-shadow:0 28px 90px rgba(0,0,0,.3)}
+    .ga-config-head{display:flex;justify-content:space-between;align-items:start;gap:15px;padding:21px 22px 12px;border-bottom:1px solid #eee5f6}
+    .ga-config-head h3{margin:0;font-size:1.25rem}
+    .ga-config-head p{margin:5px 0 0;color:#766582;font-size:.82rem}
+    .ga-close{width:38px;height:38px;border:1px solid #e7d6f7;border-radius:11px;background:#fff;color:#4c1d95;font-size:1.2rem}
+    .ga-config-content{padding:17px 22px 22px}
+    .ga-config-block{margin:0 0 19px}
+    .ga-config-block h4{margin:0 0 4px;font-size:.92rem}
+    .ga-config-help{margin:0 0 10px;color:#786b83;font-size:.74rem}
+    .ga-size-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+    .ga-size-choice{display:flex;align-items:center;gap:8px;padding:11px;border:1px solid #e5d8f1;border-radius:12px;font-size:.8rem;font-weight:800}
+    .ga-size-choice:has(input:checked){border-color:#7c3aed;background:#f6efff;color:#4c1d95}
+    .ga-option-list{border:1px solid #eee5f6;border-radius:13px;overflow:hidden}
+    .ga-option-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border-bottom:1px solid #f0e9f6}
+    .ga-option-row:last-child{border-bottom:0}
+    .ga-option-row strong{display:block;font-size:.83rem}
+    .ga-option-row small{display:block;color:#82758c;font-size:.7rem;margin-top:2px}
+    .ga-stepper{display:flex;align-items:center;gap:9px;flex:0 0 auto}
+    .ga-stepper button{width:30px;height:30px;border:0;border-radius:9px;background:#f1e7ff;color:#542080;font-size:1rem;font-weight:950}
+    .ga-stepper button:disabled{opacity:.35;cursor:not-allowed}
+    .ga-stepper output{min-width:14px;text-align:center;font-size:.82rem;font-weight:900}
+    .ga-config-total{display:flex;justify-content:space-between;align-items:center;margin:16px 0;padding:14px;border-radius:13px;background:#f6efff;font-size:.9rem;font-weight:900;color:#4c1d95}
+    .ga-config-error{min-height:18px;margin:0 0 8px;color:#b42318;font-size:.75rem;font-weight:800}
+    .ga-config-actions{display:flex;gap:10px}
+    .ga-config-actions button{flex:1}
+    .ga-secondary-button{min-height:43px;padding:0 16px;border:1px solid #e5d8f1;border-radius:12px;background:#fff;color:#4c1d95;font-weight:850}
+    .ga-order-card{padding:26px;text-align:center}
+    .ga-success-icon{display:grid;place-items:center;width:52px;height:52px;margin:0 auto 12px;border-radius:50%;background:#dcfce7;color:#166534;font-size:1.7rem;font-weight:950}
+    .ga-order-card h3{margin:0 0 7px;font-size:1.25rem}
+    .ga-order-card p{margin:0 0 16px;color:#756582;font-size:.82rem;line-height:1.5}
+    .ga-order-summary{text-align:left;padding:13px;margin:12px 0 18px;border:1px solid #eee5f6;border-radius:13px;font-size:.82rem}
+    .ga-order-summary div{display:flex;justify-content:space-between;gap:10px;margin:5px 0}
+    .ga-order-summary .total{margin-top:11px;padding-top:9px;border-top:1px dashed #d8c8e8;font-weight:950}
+    .cart-line-customization{display:block;margin-top:5px;color:#756582;font-size:.7rem;line-height:1.4}
+    @media(max-width:900px){.ga-product-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:620px){.ga-catalog-heading{align-items:start;flex-direction:column}.ga-product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.ga-product-art{min-height:106px;font-size:3.2rem}.ga-product-body{padding:11px}.ga-product-body h4{font-size:.88rem}.ga-product-body p{font-size:.72rem}.ga-product-bottom{align-items:stretch;flex-direction:column;gap:8px}.ga-primary-button{width:100%}.ga-modal{align-items:flex-end;padding:0}.ga-modal-card{width:100%;max-height:94vh;border-radius:22px 22px 0 0}.ga-config-head,.ga-config-content{padding-left:16px;padding-right:16px}.ga-size-list{grid-template-columns:1fr}}
     .store-switch { min-height: 50px; padding: 0 20px; font-size: .92rem; letter-spacing: .01em; box-shadow: 0 9px 22px rgba(91, 33, 182, .28); }
     .good-acai-entry {
       position: relative; display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 22px;
@@ -709,40 +765,15 @@
     </section>
 
     <section id="goodAcaiView" class="good-acai-view hidden" aria-labelledby="goodAcaiTitle">
-      <div class="good-acai-hero">
-        <div>
-          <span class="good-acai-kicker">🍇 GOOD AÇAÍ • DO SEU JEITO</span>
-          <h2 id="goodAcaiTitle">Seu açaí, suas combinações.</h2>
-          <p>Uma experiência para montar seu copo, escolher os acompanhamentos e definir cada detalhe. Os produtos, tamanhos e valores serão cadastrados no painel administrativo.</p>
-        </div>
-        <div class="good-acai-visual" aria-label="Identidade visual Good Açaí">
-          <span class="bowl" aria-hidden="true">🥣</span>
-          <strong>GOOD AÇAÍ</strong>
-          <small>Monte do seu jeito</small>
-        </div>
-      </div>
-
-      <div class="good-acai-section-head">
-        <span>ESCOLHA COMO COMEÇAR</span>
-        <h3>Seu momento pede Good Açaí</h3>
-      </div>
-      <div class="good-acai-cards">
-        <article class="good-acai-card"><div class="good-acai-card-art" aria-hidden="true">🍇</div><div class="good-acai-card-body"><strong>Monte seu açaí</strong><p>Escolha o tamanho e personalize com os acompanhamentos disponíveis.</p><span class="good-acai-tag">Personalização por etapas</span><button type="button" disabled>Cadastro de produto em preparação</button></div></article>
-        <article class="good-acai-card"><div class="good-acai-card-art" aria-hidden="true">🥣</div><div class="good-acai-card-body"><strong>Combinações da casa</strong><p>Opções prontas que poderão ter composição e preço próprios.</p><span class="good-acai-tag">Receitas independentes</span><button type="button" disabled>Cadastro de produto em preparação</button></div></article>
-        <article class="good-acai-card"><div class="good-acai-card-art" aria-hidden="true">✨</div><div class="good-acai-card-body"><strong>Adicionais e extras</strong><p>Selecione quantidades e veja os valores antes de concluir o pedido.</p><span class="good-acai-tag">Adicionais configuráveis</span><button type="button" disabled>Cadastro de produto em preparação</button></div></article>
-      </div>
-
-      <section class="good-acai-customizer" aria-labelledby="goodAcaiCustomizerTitle">
-        <h3 id="goodAcaiCustomizerTitle">Como será a personalização</h3>
-        <p>Prévia do formato de escolha. Os grupos, opções, limites e preços serão totalmente editáveis pelo administrador.</p>
-        <div class="good-acai-groups">
-          <div class="good-acai-group"><strong>Grupo: Acompanhamentos</strong><small>Exemplo de seleção por quantidade</small><div class="good-acai-options"><div class="good-acai-option"><span>🍌 Banana<small>Exemplo de acompanhamento</small></span><span class="good-acai-stepper"><button type="button" data-ga-qty="banana" data-ga-delta="-1" aria-label="Diminuir banana">−</button><output id="gaQtyBanana">0</output><button type="button" data-ga-qty="banana" data-ga-delta="1" aria-label="Aumentar banana">+</button></span></div><div class="good-acai-option"><span>Granola<small>Exemplo de acompanhamento</small></span><span class="good-acai-stepper"><button type="button" data-ga-qty="granola" data-ga-delta="-1" aria-label="Diminuir granola">−</button><output id="gaQtyGranola">0</output><button type="button" data-ga-qty="granola" data-ga-delta="1" aria-label="Aumentar granola">+</button></span></div><div class="good-acai-option"><span>Leite em pó<small>Exemplo de acompanhamento</small></span><span class="good-acai-stepper"><button type="button" data-ga-qty="leite-po" data-ga-delta="-1" aria-label="Diminuir leite em pó">−</button><output id="gaQtyLeitePo">0</output><button type="button" data-ga-qty="leite-po" data-ga-delta="1" aria-label="Aumentar leite em pó">+</button></span></div></div></div>
-          <div class="good-acai-group"><strong>Grupo: Adicionais</strong><small>Exemplo de adicionais com quantidade</small><div class="good-acai-options"><div class="good-acai-option"><span>Leite condensado<small>Exemplo de adicional</small></span><span class="good-acai-stepper"><button type="button" data-ga-qty="leite-condensado" data-ga-delta="-1" aria-label="Diminuir leite condensado">−</button><output id="gaQtyLeiteCondensado">0</output><button type="button" data-ga-qty="leite-condensado" data-ga-delta="1" aria-label="Aumentar leite condensado">+</button></span></div><div class="good-acai-option"><span>Creme de avelã<small>Exemplo de adicional</small></span><span class="good-acai-stepper"><button type="button" data-ga-qty="creme-avelã" data-ga-delta="-1" aria-label="Diminuir creme de avelã">−</button><output id="gaQtyCremeAvela">0</output><button type="button" data-ga-qty="creme-avelã" data-ga-delta="1" aria-label="Aumentar creme de avelã">+</button></span></div></div></div>
-        </div>
-        <div class="good-acai-note">Demonstração interativa: ajuste a quantidade de cada opção. O limite máximo de 3 por opção é apenas visual; no sistema final, o administrador definirá limites, quantidades gratuitas e preços. Esta prévia não registra pedidos.</div><p id="goodAcaiSelectedSummary" class="good-acai-note" aria-live="polite">Adicionais selecionados: 0 unidades</p>
-      </section>
-      <button id="goodAcaiReturn" class="good-acai-return" type="button">← Voltar para LANCHES BEM</button>
-    </section>
+  <div class="good-acai-hero"><div><span class="good-acai-kicker">🍇 GOOD AÇAÍ • DO SEU JEITO</span><h2 id="goodAcaiTitle">Monte seu açaí como você gosta.</h2><p>Escolha o tamanho, selecione os acompanhamentos e acompanhe o preço antes de adicionar ao carrinho.</p></div><div class="good-acai-visual" aria-label="Good Açaí"><span class="bowl" aria-hidden="true">🍇</span><strong>GOOD AÇAÍ</strong><small>Monte do seu jeito</small></div></div>
+  <div class="ga-catalog-heading"><div><span class="good-acai-kicker">CARDÁPIO DE DEMONSTRAÇÃO</span><h3>Escolha seu açaí</h3></div><span id="ga-product-count" class="ga-muted"></span></div>
+  <div class="ga-categories" id="ga-categories" aria-label="Categorias Good Açaí"></div>
+  <div id="ga-product-grid" class="ga-product-grid" aria-live="polite"></div>
+  <div class="ga-preview-note"><strong>Ambiente de prévia:</strong> produtos, preços, tamanhos e adicionais são exemplos editáveis. O checkout de demonstração não envia pedidos nem grava dados de clientes na produção.</div>
+  <button id="goodAcaiReturn" class="good-acai-return" type="button">← Voltar para LANCHES BEM</button>
+  <div id="ga-config-modal" class="ga-modal hidden" role="dialog" aria-modal="true" aria-labelledby="ga-config-title"><div class="ga-modal-card"><div id="ga-config-content"></div></div></div>
+  <div id="ga-order-confirmation" class="ga-modal hidden" role="dialog" aria-modal="true" aria-labelledby="ga-order-title"><div class="ga-modal-card ga-order-card"><span class="ga-success-icon">✓</span><h3 id="ga-order-title">Pedido de demonstração montado!</h3><p>Este pedido existe somente nesta prévia. Nada foi enviado ao WhatsApp ou registrado no Supabase.</p><div id="ga-order-summary" class="ga-order-summary"></div><button id="ga-order-close" class="ga-primary-button" type="button">Continuar explorando</button></div></div>
+</section>ion>
 
     
 <section class="info-strip" aria-label="Informações de atendimento">
