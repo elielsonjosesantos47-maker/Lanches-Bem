@@ -1298,6 +1298,7 @@ async function carregarProdutosSupabase() {
             <span class="cart-line-name">${escaparHTML(item.nome)}</span>
             <span class="cart-line-price">${moeda(item.preco * item.qtd)}</span>
             ${item.promocao ? `<span class="cart-line-old-price">${moeda(item.precoOriginal * item.qtd)}</span><span style="display:block;color:#76685d;font-size:.72rem;margin-top:2px">${moeda(item.preco)} cada • ${escaparHTML(item.promocao.title)}</span>` : `<span style="display:block;color:#76685d;font-size:.72rem;margin-top:2px">${moeda(item.preco)} cada</span>`}
+            ${item.isGoodAcaiPreview ? `<span class="cart-line-customization">${escaparHTML(item.variantName || '')}${item.options?.length ? ' • ' + escaparHTML(item.options.map(o => o.quantity + 'x ' + o.name).join(', ')) : ''}</span>` : ''}
           </div>
           <div class="qty-controls" aria-label="Quantidade de ${escaparHTML(item.nome)}">
             <button type="button" onclick='alterarQuantidade(${JSON.stringify(item.id)}, -1)' aria-label="Diminuir quantidade">−</button>
@@ -1315,6 +1316,12 @@ async function carregarProdutosSupabase() {
       const subtotal = calcularSubtotal();
       const abaixoMinimo = tipo === 'entrega' && subtotal > 0 && subtotal < CONFIG.valorMinimoEntrega;
       const aberta = lojaAberta();
+      if (window.__activeStoreBrand === 'good_acai') {
+        nota.classList.remove('warning');
+        nota.textContent = 'Prévia de demonstração: o checkout não envia pedidos nem registra clientes na produção.';
+        botao.disabled = !carrinho.length;
+        return;
+      }
 
       nota.classList.toggle('warning', abaixoMinimo || !configuracaoFuncionamento || !aberta);
       if (!configuracaoFuncionamento) nota.textContent = 'Não foi possível verificar o funcionamento. Os pedidos estão temporariamente indisponíveis.';
@@ -1627,6 +1634,8 @@ try {
       }
       activeBrand = brand;
       var isAcai = brand === 'good_acai';
+      window.__activeStoreBrand = isAcai ? 'good_acai' : 'lanches_bem';
+      if (window.setGoodAcaiPreviewMode) window.setGoodAcaiPreviewMode(isAcai);
       document.body.classList.toggle('good-acai-mode', isAcai);
       toggleHidden(preview, !isAcai);
       toggleHidden(brandEntry, isAcai);
@@ -1634,7 +1643,7 @@ try {
       toggleHidden(menuSection, isAcai);
       toggleHidden(siteFooter, isAcai);
       toggleHidden(topStatus, isAcai);
-      if (cartButton) toggleHidden(cartButton, isAcai);
+      if (cartButton) toggleHidden(cartButton, false);
       if (brandLogo) toggleHidden(brandLogo, isAcai);
       if (brandName) brandName.textContent = isAcai ? 'GOOD AÇAÍ' : original.name;
       if (brandSubtitle) brandSubtitle.textContent = isAcai ? 'Monte do seu jeito' : original.subtitle;
@@ -1653,6 +1662,8 @@ try {
       switchButton.setAttribute('aria-label', isAcai ? 'Voltar para Lanches Bem' : 'Abrir Good Açaí');
       document.title = isAcai ? 'Good Açaí | Cardápio' : titleBefore;
       if (themeMeta) themeMeta.setAttribute('content', isAcai ? '#6d28d9' : '#c85a0a');
+      if (isAcai && window.renderGoodAcaiCatalog) window.renderGoodAcaiCatalog();
+      if (typeof atualizarCarrinho === 'function') atualizarCarrinho();
       if (isAcai) window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
@@ -1679,5 +1690,6 @@ try {
     if (returnButton) returnButton.addEventListener('click', function () { setBrand('lanches_bem'); });
   })();
   </script>
+<script src="multibrand-preview.js"></script>
 </body>
 </html>
