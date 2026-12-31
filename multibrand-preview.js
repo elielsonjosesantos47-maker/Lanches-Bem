@@ -305,14 +305,11 @@
       }
       if (form) {
         form.classList.toggle('hidden', enabled);
-        form.querySelectorAll('[required]').forEach(field => {
-          if (enabled) {
-            if (field.required) field.dataset.gaWasRequired = 'true';
-            field.required = false;
-          } else {
-            field.required = field.dataset.gaWasRequired === 'true';
-            delete field.dataset.gaWasRequired;
+        form.querySelectorAll('[required], [data-ga-original-required]').forEach(field => {
+          if (!field.hasAttribute('data-ga-original-required')) {
+            field.dataset.gaOriginalRequired = field.required ? 'true' : 'false';
           }
+          field.required = enabled ? false : field.dataset.gaOriginalRequired === 'true';
         });
       }
       if (title) title.classList.toggle('hidden', enabled);
