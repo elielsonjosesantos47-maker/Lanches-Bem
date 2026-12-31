@@ -508,25 +508,6 @@
 }   
   
     /* GOOD AÇAÍ — prévia visual da segunda marca */
-    .store-switch {
-      min-height: 44px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      padding: 0 15px;
-      border: 1px solid #6d28d9;
-      border-radius: 14px;
-      background: linear-gradient(135deg, #7c3aed, #4c1d95);
-      color: #fff;
-      font-size: .84rem;
-      font-weight: 900;
-      box-shadow: 0 7px 18px rgba(91, 33, 182, .22);
-      transition: transform .18s ease, filter .18s ease;
-      white-space: nowrap;
-    }
-    .store-switch:hover { transform: translateY(-1px); filter: brightness(1.06); }
-    .store-switch[aria-pressed="true"] { border-color: #f0abfc; background: #fff; color: #5b21b6; }
     .ga-catalog-heading{display:flex;justify-content:space-between;align-items:end;gap:14px;margin:30px 0 14px}
     .ga-catalog-heading h3{margin:3px 0 0;font-size:clamp(1.35rem,3vw,1.9rem);color:#321052}
     .ga-muted{color:#756582;font-size:.82rem}
@@ -583,7 +564,6 @@
     .cart-line-customization{display:block;margin-top:5px;color:#756582;font-size:.7rem;line-height:1.4}
     @media(max-width:900px){.ga-product-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media(max-width:620px){.ga-catalog-heading{align-items:start;flex-direction:column}.ga-product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.ga-product-art{min-height:106px;font-size:3.2rem}.ga-product-body{padding:11px}.ga-product-body h4{font-size:.88rem}.ga-product-body p{font-size:.72rem}.ga-product-bottom{align-items:stretch;flex-direction:column;gap:8px}.ga-primary-button{width:100%}.ga-modal{align-items:flex-end;padding:0}.ga-modal-card{width:100%;max-height:94vh;border-radius:22px 22px 0 0}.ga-config-head,.ga-config-content{padding-left:16px;padding-right:16px}.ga-size-list{grid-template-columns:1fr}}
-    .store-switch { min-height: 50px; padding: 0 20px; font-size: .92rem; letter-spacing: .01em; box-shadow: 0 9px 22px rgba(91, 33, 182, .28); }
     .good-acai-entry {
       position: relative; display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 22px;
       overflow: hidden; margin: -8px 0 34px; padding: 24px clamp(20px,4vw,34px);
@@ -598,11 +578,10 @@
     .good-acai-entry p { margin: 7px 0 0; max-width: 620px; color: rgba(255,255,255,.88); font-size: .9rem; }
     .good-acai-entry-button { position: relative; z-index: 1; min-height: 50px; display: inline-flex; align-items: center; justify-content: center; gap: 9px; padding: 0 20px; border: 0; border-radius: 14px; background: #fff; color: #5b21b6; font-weight: 950; white-space: nowrap; box-shadow: 0 7px 18px rgba(30,10,55,.20); transition: transform .18s ease,filter .18s ease; }
     .good-acai-entry-button:hover { transform: translateY(-2px); filter: brightness(1.04); }
-    .good-acai-entry-button:focus-visible,.store-switch:focus-visible { outline: 3px solid #f0abfc; outline-offset: 3px; }
+    .good-acai-entry-button:focus-visible { outline: 3px solid #f0abfc; outline-offset: 3px; }
     @media (max-width: 620px) {
       .header-inner { flex-wrap: wrap; padding: 9px 0 11px; }
       .header-actions { width: 100%; justify-content: space-between; gap: 8px; }
-      .store-switch { flex: 1; min-height: 46px; padding: 0 10px; font-size: .86rem; }
       .cart-trigger { min-height: 46px; }
       .good-acai-entry { grid-template-columns: 1fr; gap: 15px; margin: 0 0 25px; padding: 21px; }
       .good-acai-entry-button { width: 100%; }
@@ -734,7 +713,6 @@
   <circle cx="18" cy="6" r="1" fill="currentColor" stroke="none"/>
 </svg></span><span class="instagram-label">Instagram</span>
         </a>
-        <button id="goodAcaiSwitch" class="store-switch" type="button" aria-pressed="false">🍇 Good Açaí</button>
         <button class="cart-trigger" type="button" onclick="toggleCart(true)" aria-controls="cart-drawer" aria-expanded="false">
           <span aria-hidden="true">🛒</span> Carrinho <span id="cart-badge" class="cart-count">0</span>
         </button>
@@ -773,7 +751,7 @@
   <button id="goodAcaiReturn" class="good-acai-return" type="button">← Voltar para LANCHES BEM</button>
   <div id="ga-config-modal" class="ga-modal hidden" role="dialog" aria-modal="true" aria-labelledby="ga-config-title"><div class="ga-modal-card"><div id="ga-config-content"></div></div></div>
   <div id="ga-order-confirmation" class="ga-modal hidden" role="dialog" aria-modal="true" aria-labelledby="ga-order-title"><div class="ga-modal-card ga-order-card"><span class="ga-success-icon">✓</span><h3 id="ga-order-title">Pedido de demonstração montado!</h3><p>Este pedido existe somente nesta prévia. Nada foi enviado ao WhatsApp ou registrado no Supabase.</p><div id="ga-order-summary" class="ga-order-summary"></div><button id="ga-order-close" class="ga-primary-button" type="button">Continuar explorando</button></div></div>
-</section>ion>
+</section>
 
     
 <section class="info-strip" aria-label="Informações de atendimento">
@@ -1588,12 +1566,11 @@ try {
   (function () {
     'use strict';
     var activeBrand = 'lanches_bem';
-    var switchButton = document.getElementById('goodAcaiSwitch');
     var returnButton = document.getElementById('goodAcaiReturn');
     var preview = document.getElementById('goodAcaiView');
     var brandEntry = document.getElementById('goodAcaiEntry');
     var entryButton = document.getElementById('goodAcaiEntryButton');
-    if (!switchButton || !preview) return;
+    if (!preview) return;
 
     var brandName = document.querySelector('.brand-name');
     var brandSubtitle = document.querySelector('.brand-subtitle');
@@ -1657,9 +1634,6 @@ try {
         heroPrimary.setAttribute('href', isAcai ? '#goodAcaiTitle' : original.primaryHref);
       }
       if (heroSecondary) toggleHidden(heroSecondary, isAcai);
-      switchButton.setAttribute('aria-pressed', String(isAcai));
-      switchButton.textContent = isAcai ? '🍔 LANCHES BEM' : '🍇 Good Açaí';
-      switchButton.setAttribute('aria-label', isAcai ? 'Voltar para Lanches Bem' : 'Abrir Good Açaí');
       document.title = isAcai ? 'Good Açaí | Cardápio' : titleBefore;
       if (themeMeta) themeMeta.setAttribute('content', isAcai ? '#6d28d9' : '#c85a0a');
       if (isAcai && window.renderGoodAcaiCatalog) window.renderGoodAcaiCatalog();
@@ -1683,9 +1657,6 @@ try {
       if (summary) summary.textContent = 'Adicionais selecionados: ' + total + (total === 1 ? ' unidade' : ' unidades');
     });
 
-    switchButton.addEventListener('click', function () {
-      setBrand(activeBrand === 'good_acai' ? 'lanches_bem' : 'good_acai');
-    });
     if (entryButton) entryButton.addEventListener('click', function () { setBrand('good_acai'); });
     if (returnButton) returnButton.addEventListener('click', function () { setBrand('lanches_bem'); });
   })();
