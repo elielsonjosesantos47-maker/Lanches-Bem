@@ -3,77 +3,7 @@
 
   const CATALOG_KEY = 'goodAcaiCatalogPreviewV1';
   const ORDERS_KEY = 'goodAcaiPreviewOrders';
-  const DEFAULT_CATALOG = [
-    {
-      id: 'ga-acai-tradicional', name: 'Açaí Tradicional', category: 'Açaí',
-      description: 'Açaí cremoso para montar com seus acompanhamentos favoritos.',
-      emoji: '🍇', image_url: '', available: true, visible: true, display_order: 10,
-      sizes: [
-        { id: '300ml', name: '300 ml', price: 16.90 },
-        { id: '500ml', name: '500 ml', price: 22.90 },
-        { id: '700ml', name: '700 ml', price: 29.90 }
-      ],
-      groups: [
-        { id: 'acompanhamentos', name: 'Acompanhamentos', minimum_selections: 0, maximum_selections: 3, free_quantity: 3, options: [
-          { id: 'banana', name: 'Banana', price_per_unit: 0, max_quantity: 3 },
-          { id: 'granola', name: 'Granola', price_per_unit: 0, max_quantity: 3 },
-          { id: 'leite-po', name: 'Leite em pó', price_per_unit: 0, max_quantity: 3 },
-          { id: 'pacoca', name: 'Paçoca', price_per_unit: 0, max_quantity: 3 }
-        ]},
-        { id: 'extras', name: 'Adicionais pagos', minimum_selections: 0, maximum_selections: 8, free_quantity: 0, options: [
-          { id: 'condensado', name: 'Leite condensado', price_per_unit: 2, max_quantity: 3 },
-          { id: 'creme-avela', name: 'Creme de avelã', price_per_unit: 4, max_quantity: 2 },
-          { id: 'morango', name: 'Morango', price_per_unit: 2.5, max_quantity: 3 }
-        ]}
-      ]
-    },
-    {
-      id: 'ga-acai-creme', name: 'Açaí com Creme', category: 'Combinações',
-      description: 'Açaí com camada de creme e finalização à sua escolha.',
-      emoji: '🥣', image_url: '', available: true, visible: true, display_order: 20,
-      sizes: [
-        { id: '300ml', name: '300 ml', price: 19.90 },
-        { id: '500ml', name: '500 ml', price: 26.90 },
-        { id: '700ml', name: '700 ml', price: 34.90 }
-      ],
-      groups: [
-        { id: 'acompanhamentos', name: 'Acompanhamentos', minimum_selections: 0, maximum_selections: 3, free_quantity: 3, options: [
-          { id: 'banana', name: 'Banana', price_per_unit: 0, max_quantity: 3 },
-          { id: 'granola', name: 'Granola', price_per_unit: 0, max_quantity: 3 },
-          { id: 'leite-po', name: 'Leite em pó', price_per_unit: 0, max_quantity: 3 },
-          { id: 'pacoca', name: 'Paçoca', price_per_unit: 0, max_quantity: 3 }
-        ]},
-        { id: 'extras', name: 'Adicionais pagos', minimum_selections: 0, maximum_selections: 8, free_quantity: 0, options: [
-          { id: 'condensado', name: 'Leite condensado', price_per_unit: 2, max_quantity: 3 },
-          { id: 'creme-avela', name: 'Creme de avelã', price_per_unit: 4, max_quantity: 2 },
-          { id: 'morango', name: 'Morango', price_per_unit: 2.5, max_quantity: 3 }
-        ]}
-      ]
-    },
-    {
-      id: 'ga-copo-crocante', name: 'Copo Crocante', category: 'Combinações',
-      description: 'Uma combinação de açaí com crocância e extras opcionais.',
-      emoji: '🍨', image_url: '', available: true, visible: true, display_order: 30,
-      sizes: [
-        { id: '300ml', name: '300 ml', price: 21.90 },
-        { id: '500ml', name: '500 ml', price: 28.90 },
-        { id: '700ml', name: '700 ml', price: 36.90 }
-      ],
-      groups: [
-        { id: 'acompanhamentos', name: 'Acompanhamentos', minimum_selections: 0, maximum_selections: 3, free_quantity: 3, options: [
-          { id: 'banana', name: 'Banana', price_per_unit: 0, max_quantity: 3 },
-          { id: 'granola', name: 'Granola', price_per_unit: 0, max_quantity: 3 },
-          { id: 'leite-po', name: 'Leite em pó', price_per_unit: 0, max_quantity: 3 },
-          { id: 'pacoca', name: 'Paçoca', price_per_unit: 0, max_quantity: 3 }
-        ]},
-        { id: 'extras', name: 'Adicionais pagos', minimum_selections: 0, maximum_selections: 8, free_quantity: 0, options: [
-          { id: 'condensado', name: 'Leite condensado', price_per_unit: 2, max_quantity: 3 },
-          { id: 'creme-avela', name: 'Creme de avelã', price_per_unit: 4, max_quantity: 2 },
-          { id: 'morango', name: 'Morango', price_per_unit: 2.5, max_quantity: 3 }
-        ]}
-      ]
-    }
-  ];
+  const DEFAULT_CATALOG = [];
 
   const clone = value => JSON.parse(JSON.stringify(value));
   const escapeHtml = value => String(value == null ? '' : value).replace(/[&<>"']/g, char => ({
@@ -82,38 +12,55 @@
   const money = value => Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   const safeNumber = value => Number.isFinite(Number(value)) ? Number(value) : 0;
 
-  function readCatalog() {
-    try {
-      const value = JSON.parse(localStorage.getItem(CATALOG_KEY) || 'null');
-      if (Array.isArray(value)) return value;
-    } catch (error) {
-      console.warn('Catálogo Good Açaí de prévia inválido; usando exemplos iniciais.', error);
-    }
-    const initial = clone(DEFAULT_CATALOG);
-    localStorage.setItem(CATALOG_KEY, JSON.stringify(initial));
-    return initial;
-  }
+  function readCatalog() { return []; }
+  function saveCatalog() { /* Catálogo Good Açaí agora é persistido no Supabase. */ }
 
-  function saveCatalog(value) {
-    localStorage.setItem(CATALOG_KEY, JSON.stringify(value));
-  }
-
-  function readPreviewOrders() {
-    try {
-      const value = JSON.parse(localStorage.getItem(ORDERS_KEY) || '[]');
-      return Array.isArray(value) ? value : [];
-    } catch (_) {
-      return [];
-    }
-  }
-
-  let catalog = readCatalog();
+  let catalog = [];
   window.goodAcaiPreviewCatalog = catalog;
 
   function setupStorefront() {
     const grid = document.getElementById('ga-product-grid');
     if (!grid) return;
 
+    const client = window.storefrontSupabaseClient;
+    async function loadCatalog() {
+      if (!client) {
+        grid.innerHTML = '<div class="empty-results">Não foi possível conectar ao cardápio. Atualize a página.</div>';
+        return;
+      }
+      const { data, error } = await client.from('products')
+        .select('id,name,category,description,price,image_url,available,visible,display_order,product_variants(id,name,price,is_default,active,display_order),product_option_groups(id,name,minimum_selections,maximum_selections,free_quantity,active,display_order,product_options(id,name,price_per_unit,max_quantity,active,display_order))')
+        .eq('brand_id', 'good_acai')
+        .eq('visible', true)
+        .order('display_order', { ascending: true })
+        .order('name', { ascending: true });
+      if (error) {
+        console.error('Erro ao carregar catálogo Good Açaí:', error);
+        grid.innerHTML = '<div class="empty-results">Não foi possível carregar o cardápio agora. Tente novamente.</div>';
+        return;
+      }
+      catalog = (data || []).map(product => ({
+        id: product.id, name: product.name, category: product.category,
+        description: product.description || '', emoji: '🍇', image_url: product.image_url || '',
+        available: product.available !== false, visible: product.visible !== false,
+        display_order: product.display_order || 100, price: Number(product.price || 0),
+        sizes: (product.product_variants || []).filter(row => row.active !== false)
+          .sort((a,b) => safeNumber(a.display_order)-safeNumber(b.display_order))
+          .map(row => ({ id: row.id, name: row.name, price: Number(row.price) })),
+        groups: (product.product_option_groups || []).filter(row => row.active !== false)
+          .sort((a,b) => safeNumber(a.display_order)-safeNumber(b.display_order))
+          .map(group => ({
+            id: group.id, name: group.name, minimum_selections: Number(group.minimum_selections || 0),
+            maximum_selections: Number(group.maximum_selections || 1), free_quantity: Number(group.free_quantity || 0),
+            options: (group.product_options || []).filter(option => option.active !== false)
+              .sort((a,b) => safeNumber(a.display_order)-safeNumber(b.display_order))
+              .map(option => ({ id: option.id, name: option.name, price_per_unit: Number(option.price_per_unit || 0), max_quantity: Number(option.max_quantity || 1) }))
+          }))
+      }));
+      window.goodAcaiCatalog = catalog;
+      renderCatalog();
+    }
+    window.refreshGoodAcaiCatalog = loadCatalog;
     let activeCategory = 'Todos';
     let activeSearch = '';
     let activeProduct = null;
@@ -149,7 +96,7 @@
       });
       document.getElementById('ga-product-count').textContent = rows.length + ' produtos';
       if (!rows.length) {
-        grid.innerHTML = '<div class="empty-results"><strong>Nenhum produto encontrado.</strong><br>Escolha outra categoria ou revise o cadastro no painel administrativo.</div>';
+        grid.innerHTML = '<div class="empty-results"><strong>Cardápio em preparação.</strong><br>Em breve os produtos da Good Açaí estarão disponíveis por aqui.</div>';
         return;
       }
       grid.innerHTML = rows.map(product => {
@@ -273,7 +220,7 @@
       if (!size) { renderConfigurator('Escolha um tamanho.'); return; }
       const randomId = window.crypto && crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random();
       const item = {
-        id: 'ga-' + randomId, dbId: null, productId: activeProduct.id, brand_id: 'good_acai', isGoodAcaiPreview: true,
+        id: 'ga-' + randomId, dbId: activeProduct.id, productId: activeProduct.id, brand_id: 'good_acai',
         nome: activeProduct.name, preco: selection.total, precoOriginal: selection.total,
         precoBase: selection.base, qtd: 1, variantId: size.id, variantName: size.name,
         options: selection.options
@@ -296,62 +243,101 @@
       const button = document.getElementById('btn-finalizar');
       const deliveryRow = document.getElementById('delivery-fee-row');
       const deliveryNote = document.getElementById('delivery-note');
-      let hint = document.getElementById('ga-checkout-hint');
-      if (!hint && form) {
-        hint = document.createElement('p');
-        hint.id = 'ga-checkout-hint';
-        hint.className = 'ga-preview-note';
-        hint.textContent = 'Checkout de teste: não informe dados pessoais. O botão abaixo monta um resumo demonstrativo e não envia o pedido.';
-        form.parentNode.insertBefore(hint, form);
-      }
+      const hint = document.getElementById('ga-checkout-hint');
       if (form) {
-        form.classList.toggle('hidden', enabled);
-        form.querySelectorAll('[required], [data-ga-original-required]').forEach(field => {
-          if (!field.hasAttribute('data-ga-original-required')) {
-            field.dataset.gaOriginalRequired = field.required ? 'true' : 'false';
-          }
-          field.required = enabled ? false : field.dataset.gaOriginalRequired === 'true';
+        form.classList.remove('hidden');
+        form.querySelectorAll('[data-ga-original-required]').forEach(field => {
+          field.required = field.dataset.gaOriginalRequired === 'true';
         });
       }
-      if (title) title.classList.toggle('hidden', enabled);
-      if (hint) hint.classList.toggle('hidden', !enabled);
-      if (deliveryRow) deliveryRow.classList.toggle('hidden', enabled);
-      if (deliveryNote) deliveryNote.classList.toggle('hidden', enabled);
-      if (button) button.innerHTML = enabled ? 'Concluir demonstração' : 'Enviar pedido pelo WhatsApp <span aria-hidden="true">↗</span>';
+      if (title) title.classList.remove('hidden');
+      if (hint) hint.classList.add('hidden');
+      if (deliveryRow) deliveryRow.classList.remove('hidden');
+      if (deliveryNote) deliveryNote.classList.remove('hidden');
+      if (button) button.innerHTML = enabled ? 'Finalizar pedido Good Açaí' : 'Enviar pedido pelo WhatsApp <span aria-hidden="true">↗</span>';
       const note = document.getElementById('minimum-note');
-      if (note && enabled) {
+      if (note) {
         note.classList.remove('warning');
-        note.textContent = 'Prévia local: nenhum pedido será enviado ou cadastrado no banco de produção.';
+        note.textContent = enabled
+          ? 'O pedido será registrado no sistema e enviado ao WhatsApp da loja. A taxa de entrega será confirmada pela equipe.'
+          : 'O pedido será enviado pelo WhatsApp após o registro no sistema.';
       }
     }
 
-    function showDemoOrder() {
+    async function submitGoodAcaiOrder() {
+      const form = document.getElementById('checkout-form');
+      const button = document.getElementById('btn-finalizar');
+      const client = window.storefrontSupabaseClient;
+      if (!client || !form || !form.reportValidity()) return;
       const currentCart = typeof carrinho !== 'undefined' ? carrinho.slice() : [];
-      const total = currentCart.reduce((sum, item) => sum + safeNumber(item.preco) * safeNumber(item.qtd), 0);
-      const summary = document.getElementById('ga-order-summary');
-      summary.innerHTML = currentCart.map(item => {
-        const optionSummary = (item.options || []).map(option => option.quantity + 'x ' + escapeHtml(option.name) + (option.includedQuantity ? ' (' + option.includedQuantity + ' incluída(s))' : '') + (option.quantity > option.includedQuantity ? ' • extra: ' + money((option.quantity - option.includedQuantity) * option.unitPrice) : '')).join('<br>');
-        return '<div><span>' + item.qtd + 'x ' + escapeHtml(item.nome) + (item.variantName ? ' • ' + escapeHtml(item.variantName) : '') +
-          (optionSummary ? '<br><small>' + optionSummary + '</small>' : '') + '</span><strong>' + money(item.preco * item.qtd) + '</strong></div>';
-      }).join('') + '<div class="total"><span>Total demonstrativo</span><strong>' + money(total) + '</strong></div>';
-      const history = readPreviewOrders();
-      history.push({
-        created_at: new Date().toISOString(), total,
-        item_count: currentCart.reduce((sum, item) => sum + safeNumber(item.qtd), 0),
-        lines: currentCart.map(item => ({
-          product_id: item.productId || null, name: item.nome, variant: item.variantName || '', quantity: item.qtd,
-          unit_price: item.preco, line_total: item.preco * item.qtd,
-          options: (item.options || []).map(option => ({
-            name: option.name, group_name: option.groupName, quantity: option.quantity,
-            included_quantity: option.includedQuantity, unit_price: option.unitPrice, line_total: option.lineTotal * item.qtd
-          }))
-        }))
-      });
-      localStorage.setItem(ORDERS_KEY, JSON.stringify(history.slice(-100)));
-      orderModal.classList.remove('hidden');
-      if (typeof carrinho !== 'undefined') carrinho = [];
-      if (typeof atualizarCarrinho === 'function') atualizarCarrinho();
-      if (typeof toggleCart === 'function') toggleCart(false);
+      if (!currentCart.length) { if (typeof mostrarToast === 'function') mostrarToast('Adicione pelo menos um produto.'); return; }
+      const popup = window.open('about:blank', '_blank');
+      if (button) { button.disabled = true; button.textContent = 'Registrando pedido...'; }
+      try {
+        const data = new FormData(form);
+        const name = String(data.get('nome') || '').trim();
+        const phone = String(data.get('contato') || '').trim();
+        const fulfillment = data.get('tipo-atendimento') === 'entrega' ? 'delivery' : 'pickup';
+        const address = fulfillment === 'delivery'
+          ? [data.get('endereco'), 'Nº ' + data.get('numero'), 'Bairro: ' + data.get('bairro'), data.get('referencia') ? 'Referência: ' + data.get('referencia') : ''].filter(Boolean).join(', ')
+          : null;
+        const payment = String(data.get('pagamento') || '');
+        const change = String(data.get('troco') || '').trim();
+        const notes = [payment ? 'Pagamento: ' + payment : '', payment === 'Dinheiro' && change ? 'Troco para: ' + change : '', String(data.get('observacoes') || '').trim()].filter(Boolean).join('\n');
+        const items = currentCart.map(item => ({
+          product_id: item.productId || item.dbId,
+          variant_id: item.variantId,
+          quantity: Number(item.qtd),
+          options: (item.options || []).map(option => ({ option_id: option.id, quantity: Number(option.quantity) }))
+        }));
+        if (items.some(item => !item.product_id || !item.variant_id || item.options.some(option => !option.option_id))) {
+          throw new Error('Um item do carrinho está desatualizado. Remova-o e monte novamente.');
+        }
+        const { data: order, error } = await client.rpc('create_order', {
+          p_customer_name: name, p_customer_phone: phone, p_fulfillment_type: fulfillment,
+          p_delivery_address: address, p_notes: notes, p_items: items, p_brand_id: 'good_acai'
+        });
+        if (error) throw error;
+        if (!order || !order.order_id || order.order_number == null) throw new Error('Não foi possível confirmar o número do pedido.');
+        const orderNumber = String(order.order_number).padStart(6, '0');
+        const total = safeNumber(order.total);
+        let message = '*NOVO PEDIDO — GOOD AÇAÍ*\n━━━━━━━━━━━━━━━━━━\n';
+        message += '*Pedido:* ' + orderNumber + '\n*Cliente:* ' + name + '\n*Contato:* ' + phone + '\n';
+        message += '*Recebimento:* ' + (fulfillment === 'delivery' ? 'Entrega' : 'Retirada') + '\n';
+        if (address) message += '*Endereço:* ' + address + '\n';
+        message += '\n*ITENS DO PEDIDO*\n━━━━━━━━━━━━━━━━━━\n';
+        (order.items || []).forEach(item => {
+          message += item.quantity + 'x ' + item.product_name + (item.variant_name_snapshot ? ' • ' + item.variant_name_snapshot : '') + ' — ' + money(item.line_total) + '\n';
+          (item.options || []).forEach(option => {
+            message += '   ' + option.quantity + 'x ' + option.option_name_snapshot + (option.included_quantity ? ' (' + option.included_quantity + ' incluída(s))' : '') + '\n';
+          });
+        });
+        message += '━━━━━━━━━━━━━━━━━━\n*Total:* ' + money(total) + '\n*Pagamento:* ' + payment + '\n';
+        if (payment === 'Dinheiro' && change) message += '*Troco para:* ' + change + '\n';
+        if (data.get('observacoes')) message += '*Observações:* ' + data.get('observacoes') + '\n';
+        message += '\n_Aguardando confirmação do estabelecimento._';
+        const summary = document.getElementById('ga-order-summary');
+        summary.innerHTML = '<div><span>Pedido Good Açaí</span><strong>#' + escapeHtml(orderNumber) + '</strong></div><div class="total"><span>Total registrado</span><strong>' + money(total) + '</strong></div>';
+        document.getElementById('ga-order-title').textContent = 'Pedido registrado com sucesso!';
+        document.querySelector('#ga-order-confirmation .ga-order-card p').textContent = 'Número do pedido: ' + orderNumber + '. Guarde essa informação para acompanhar seu atendimento.';
+        orderModal.classList.remove('hidden');
+        const whatsappUrl = 'https://wa.me/' + CONFIG.whatsapp + '?text=' + encodeURIComponent(message);
+        if (popup) popup.location.href = whatsappUrl;
+        else window.location.href = whatsappUrl;
+        if (typeof carrinho !== 'undefined') carrinho = [];
+        if (typeof atualizarCarrinho === 'function') atualizarCarrinho();
+        if (typeof toggleCart === 'function') toggleCart(false);
+        form.reset();
+        if (typeof atualizarCamposEntrega === 'function') atualizarCamposEntrega();
+        if (typeof atualizarCampoTroco === 'function') atualizarCampoTroco();
+        if (typeof mostrarToast === 'function') mostrarToast('Pedido Good Açaí registrado.');
+      } catch (error) {
+        console.error('Erro ao registrar pedido Good Açaí:', error);
+        if (popup) popup.close();
+        if (typeof mostrarToast === 'function') mostrarToast(error.message || 'Não foi possível registrar o pedido. Tente novamente.');
+      } finally {
+        if (button) { button.disabled = false; button.textContent = 'Finalizar pedido Good Açaí'; }
+      }
     }
 
     categoryHost.addEventListener('click', event => {
@@ -388,13 +374,14 @@
           if (typeof mostrarToast === 'function') mostrarToast('Adicione pelo menos um produto.');
           return;
         }
-        showDemoOrder();
+        submitGoodAcaiOrder();
       }, true);
     }
 
     window.renderGoodAcaiCatalog = renderCatalog;
     window.setGoodAcaiPreviewMode = setCheckoutMode;
     renderCatalog();
+    loadCatalog();
     setCheckoutMode(false);
   }
 
