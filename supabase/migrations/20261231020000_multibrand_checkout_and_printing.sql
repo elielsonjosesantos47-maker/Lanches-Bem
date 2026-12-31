@@ -160,6 +160,13 @@ begin
     select count(*) into v_requested_option_count
     from pg_catalog.jsonb_array_elements(v_options);
 
+    if v_requested_option_count <> (
+      select count(distinct nullif(chosen.value->>'option_id', '')::uuid)
+      from pg_catalog.jsonb_array_elements(v_options) chosen(value)
+    ) then
+      raise exception 'Um mesmo adicional não pode ser enviado mais de uma vez; informe a quantidade no próprio adicional';
+    end if;
+
     v_matched_option_count := 0;
     v_extra_total := 0;
     v_item_options := '[]'::jsonb;
