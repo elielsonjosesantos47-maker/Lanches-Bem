@@ -85,7 +85,7 @@
   function readCatalog() {
     try {
       const value = JSON.parse(localStorage.getItem(CATALOG_KEY) || 'null');
-      if (Array.isArray(value) && value.length) return value;
+      if (Array.isArray(value)) return value;
     } catch (error) {
       console.warn('Catálogo Good Açaí de prévia inválido; usando exemplos iniciais.', error);
     }
@@ -306,9 +306,13 @@
       if (form) {
         form.classList.toggle('hidden', enabled);
         form.querySelectorAll('[required]').forEach(field => {
-          if (enabled) field.dataset.gaWasRequired = 'true';
-          else if (field.dataset.gaWasRequired === 'true') delete field.dataset.gaWasRequired;
-          field.required = enabled ? false : field.dataset.gaWasRequired === 'true';
+          if (enabled) {
+            if (field.required) field.dataset.gaWasRequired = 'true';
+            field.required = false;
+          } else {
+            field.required = field.dataset.gaWasRequired === 'true';
+            delete field.dataset.gaWasRequired;
+          }
         });
       }
       if (title) title.classList.toggle('hidden', enabled);
@@ -408,6 +412,8 @@
           group.name, option.name,
           Number(option.price_per_unit || 0).toFixed(2).replace('.', ','),
           Number(option.max_quantity || 1),
+          Number(group.minimum_selections || 0),
+          Number(group.maximum_selections || 99),
           Number(group.free_quantity || 0)
         ].join(' | '));
       });
@@ -440,28 +446,33 @@
     const groups = new Map();
     String(value || '').split('\n').map(line => line.trim()).filter(Boolean).forEach(line => {
       const pieces = line.split('|').map(piece => piece.trim());
-      if (pieces.length !== 5) throw new Error('Cada adicional deve seguir: Grupo | Opção | preço | máximo | quantidade grátis.');
+      if (pieces.length !== 7) throw new Error('Cada adicional deve seguir: Grupo | Opção | preço | máximo da opção | mínimo do grupo | máximo do grupo | quantidade grátis.');
       const groupName = pieces[0], optionName = pieces[1], unitPrice = parseMoney(pieces[2]);
-      const maxQuantity = Number(pieces[3]), freeQuantity = Number(pieces[4]);
+      const maxQuantity = Number(pieces[3]), minimumSelections = Number(pieces[4]);
+      const maximumSelections = Number(pieces[5]), freeQuantity = Number(pieces[6]);
       if (!groupName || !optionName || !Number.isFinite(unitPrice) || unitPrice < 0 ||
           !Number.isInteger(maxQuantity) || maxQuantity < 1 || maxQuantity > 99 ||
+          !Number.isInteger(minimumSelections) || minimumSelections < 0 || minimumSelections > 99 ||
+          !Number.isInteger(maximumSelections) || maximumSelections < 1 || maximumSelections > 99 || minimumSelections > maximumSelections ||
           !Number.isInteger(freeQuantity) || freeQuantity < 0 || freeQuantity > 99) {
-        throw new Error('Revise os dados do adicional: preço, máximo e quantidade grátis.');
+        throw new Error('Revise preço, máximo da opção, limites do grupo e quantidade grátis.');
       }
       const key = slug(groupName);
       if (!groups.has(key)) groups.set(key, {
-        id: key, name: groupName, minimum_selections: 0, maximum_selections: 99,
+        id: key, name: groupName, minimum_selections: minimumSelections, maximum_selections: maximumSelections,
         free_quantity: freeQuantity, options: []
       });
       const group = groups.get(key);
-      if (group.free_quantity !== freeQuantity) throw new Error('Repita a mesma quantidade grátis em todas as linhas do mesmo grupo.');
+      if (group.free_quantity !== freeQuantity || group.minimum_selections !== minimumSelections || group.maximum_selections !== maximumSelections) throw new Error('Repita os mesmos limites e a mesma quantidade grátis em todas as linhas do mesmo grupo.');
       group.options.push({
         id: slug(optionName) + '-' + group.options.length, name: optionName,
         price_per_unit: unitPrice, max_quantity: maxQuantity
       });
     });
     return Array.from(groups.values()).map(group => {
-      group.maximum_selections = Math.min(99, group.options.reduce((sum, option) => sum + option.max_quantity, 0));
+      const optionCapacity = group.options.reduce((sum, option) => sum + option.max_quantity, 0);
+      if (group.maximum_selections > optionCapacity) group.maximum_selections = optionCapacity;
+      if (group.minimum_selections > group.maximum_selections) throw new Error('O mínimo do grupo não pode superar a capacidade das opções.');
       return group;
     });
   }
@@ -520,7 +531,7 @@
       $('gaAdminProductForm').reset();
       $('gaAdminProductId').value = '';
       $('gaAdminSizes').value = '300 ml | 16,90\n500 ml | 22,90\n700 ml | 29,90';
-      $('gaAdminOptions').value = 'Acompanhamentos | Banana | 0,00 | 3 | 3\nAcompanhamentos | Granola | 0,00 | 3 | 3\nAdicionais pagos | Leite condensado | 2,00 | 3 | 0\nAdicionais pagos | Creme de avelã | 4,00 | 2 | 0';
+      $('gaAdminOptions').value = 'Acompanhamentos | Banana | 0,00 | 3 | 0 | 3 | 3\nAcompanhamentos | Granola | 0,00 | 3 | 0 | 3 | 3\nAdicionais pagos | Leite condensado | 2,00 | 3 | 0 | 8 | 0\nAdicionais pagos | Creme de avelã | 4,00 | 2 | 0 | 8 | 0';
       $('gaAdminEmoji').value = '🍇';
       $('gaAdminAvailability').value = 'true';
       $('gaAdminVisibility').value = 'true';
@@ -587,7 +598,7 @@
         $('gaAdminProductName').value = product.name;
         $('gaAdminCategory').value = product.category;
         $('gaAdminDescription').value = product.description || '';
-        $('gaAdminBasePrice').value = product.sizes[0] ? product.sizes[0].price : '';
+
         $('gaAdminEmoji').value = product.emoji || '🍇';
         $('gaAdminImage').value = product.image_url || '';
         $('gaAdminSizes').value = formatSizes(product);
