@@ -1418,16 +1418,63 @@ $('activityReload').addEventListener('click',loadActivityLog);
 $('activityFilter').addEventListener('click',loadActivityLog);
 
 let allExpenses=[];
-function expenseRange(){const from=$('expenseFrom').value,to=$('expenseTo').value,cat=$('expenseCategoryFilter').value;return allExpenses.filter(x=>(!from||x.expense_date>=from)&&(!to||x.expense_date<=to)&&(!cat||x.category===cat))}
-function renderExpenses(){const rows=expenseRange();const from=$('expenseFrom').value,to=$('expenseTo').value;const periodExpenses=allExpenses.filter(x=>(!from||x.expense_date>=from)&&(!to||x.expense_date<=to));const periodOrders=allOrders.filter(o=>!isCancelled(o.status)&&(!from||o.business_date>=from)&&(!to||o.business_date<=to));const revenue=periodOrders.reduce((sum,o)=>sum+Number(o.total??(Number(o.subtotal||0)+Number(o.delivery_fee||0))),0);const total=periodExpenses.reduce((sum,x)=>sum+Number(x.amount||0),0);$('expenseRevenue').textContent=brl(revenue);$('expenseTotal').textContent=brl(total);$('expenseResult').textContent=brl(revenue-total);$('expenseCount').textContent=periodExpenses.length;$('expensesList').innerHTML=rows.map(x=>'<tr><td>'+new Date(x.expense_date+'T12:00:00').toLocaleDateString('pt-BR')+'</td><td>'+esc(x.description)+'</td><td>'+esc(x.category)+'</td><td>'+(x.expense_type==='fixed'?'Fixa':'Variável')+'</td><td class="num">'+brl(x.amount)+'</td><td><div class="actions"><button type="button" class="secondary" data-expense-edit="'+x.id+'">Editar</button><button type="button" style="background:#a52a2a" data-expense-delete="'+x.id+'">Excluir</button></div></td></tr>').join('')||'<tr><td colspan="6" class="empty">Nenhuma despesa neste período.</td></tr>'}
-async function loadExpenses(){const {data,error}=await db.from('expenses').select('id,expense_date,description,category,expense_type,amount,notes,created_at').order('expense_date',{ascending:false});if(error)throw error;allExpenses=data||[];renderExpenses()}
-function resetExpenseForm(){ $('expenseForm').reset();$('expenseId').value='';$('expenseDate').value=new Date().toLocaleDateString('en-CA');$('expenseFormTitle').textContent='Registrar despesa';$('expenseSave').textContent='Salvar despesa';$('expenseCancelEdit').classList.add('hidden')}
-$('expensesOpen').addEventListener('click',async()=>{ $('mainDashboardView').classList.add('hidden');$('expensesView').classList.remove('hidden');$('expenseMessage').textContent='';try{await loadExpenses()}catch(err){$('expenseMessage').textContent='Não foi possível carregar as despesas. Verifique as permissões.';console.error(err)}});
+function expenseRange(){
+ const from=$('expenseFrom').value,to=$('expenseTo').value,cat=$('expenseCategoryFilter').value,scope=$('expenseBrandFilter').value;
+ return allExpenses.filter(x=>(!from||x.expense_date>=from)&&(!to||x.expense_date<=to)&&(!cat||x.category===cat)&&(!scope||x.brand_scope===scope));
+}
+function renderExpenses(){
+ const rows=expenseRange(),from=$('expenseFrom').value,to=$('expenseTo').value,scope=$('expenseBrandFilter').value;
+ const periodExpenses=allExpenses.filter(x=>(!from||x.expense_date>=from)&&(!to||x.expense_date<=to)&&(!scope||x.brand_scope===scope));
+ const periodOrders=allOrders.filter(o=>!isCancelled(o.status)&&(!from||o.business_date>=from)&&(!to||o.business_date<=to)&&(!scope||scope==='shared'||o.brand_id===scope));
+ const revenue=periodOrders.reduce((sum,o)=>sum+Number(o.total??(Number(o.subtotal||0)+Number(o.delivery_fee||0))),0);
+ const total=periodExpenses.reduce((sum,x)=>sum+Number(x.amount||0),0);
+ $('expenseRevenue').textContent=brl(revenue);$('expenseTotal').textContent=brl(total);$('expenseResult').textContent=brl(revenue-total);$('expenseCount').textContent=periodExpenses.length;
+ const brandLabel=scope==='good_acai'?'Good Açaí':scope==='shared'?'Compartilhada':'LANCHES BEM';
+ $('expensesList').innerHTML=rows.map(x=>'<tr><td>'+new Date(x.expense_date+'T12:00:00').toLocaleDateString('pt-BR')+'</td><td>'+esc(x.brand_scope==='good_acai'?'Good Açaí':x.brand_scope==='shared'?'Compartilhada':'LANCHES BEM')+'</td><td>'+esc(x.description)+'</td><td>'+esc(x.category)+'</td><td>'+(x.expense_type==='fixed'?'Fixa':'Variável')+'</td><td class="num">'+brl(x.amount)+'</td><td><div class="actions"><button type="button" class="secondary" data-expense-edit="'+x.id+'">Editar</button><button type="button" style="background:#a52a2a" data-expense-delete="'+x.id+'">Excluir</button></div></td></tr>').join('')||'<tr><td colspan="7" class="empty">Nenhuma despesa para o filtro selecionado.</td></tr>';
+ $('expenseMessage').dataset.scopeLabel=brandLabel;
+}
+async function loadExpenses(){
+ const {data,error}=await db.from('expenses').select('id,expense_date,description,category,expense_type,amount,notes,brand_scope,created_at').order('expense_date',{ascending:false});
+ if(error)throw error;allExpenses=data||[];renderExpenses();
+}
+function resetExpenseForm(){
+ $('expenseForm').reset();$('expenseId').value='';$('expenseDate').value=new Date().toLocaleDateString('en-CA');$('expenseBrandScope').value='lanches_bem';
+ $('expenseFormTitle').textContent='Registrar despesa';$('expenseSave').textContent='Salvar despesa';$('expenseCancelEdit').classList.add('hidden');
+}
+$('expensesOpen').addEventListener('click',async()=>{$('mainDashboardView').classList.add('hidden');$('expensesView').classList.remove('hidden');$('expenseMessage').textContent='';try{await loadExpenses()}catch(err){$('expenseMessage').textContent='Não foi possível carregar as despesas. Verifique as permissões.';console.error(err)}});
 $('expensesBack').addEventListener('click',()=>{$('expensesView').classList.add('hidden');$('mainDashboardView').classList.remove('hidden')});
-$('expenseForm').addEventListener('submit',async e=>{e.preventDefault();const id=$('expenseId').value;const payload={expense_date:$('expenseDate').value,description:$('expenseDescription').value.trim(),category:$('expenseCategory').value,expense_type:$('expenseType').value,amount:Number($('expenseAmount').value),notes:$('expenseNotes').value.trim()||null};if(!payload.expense_date||!payload.description||!payload.category||!Number.isFinite(payload.amount)||payload.amount<=0){$('expenseMessage').textContent='Confira os campos e informe um valor maior que zero.';return} $('expenseSave').disabled=true;try{let q;if(id)q=await db.from('expenses').update(payload).eq('id',id);else{const {data:{user}}=await db.auth.getUser();q=await db.from('expenses').insert({...payload,created_by:user?.id||null})}if(q.error)throw q.error;$('expenseMessage').textContent=id?'Despesa atualizada.':'Despesa cadastrada.';resetExpenseForm();await loadExpenses()}catch(err){$('expenseMessage').textContent='Não foi possível salvar a despesa. '+(err.message||'');console.error(err)}finally{$('expenseSave').disabled=false}});
+$('expenseForm').addEventListener('submit',async e=>{
+ e.preventDefault();const id=$('expenseId').value;
+ const payload={expense_date:$('expenseDate').value,description:$('expenseDescription').value.trim(),brand_scope:$('expenseBrandScope').value,category:$('expenseCategory').value,expense_type:$('expenseType').value,amount:Number($('expenseAmount').value),notes:$('expenseNotes').value.trim()||null};
+ if(!payload.expense_date||!payload.description||!payload.category||!['lanches_bem','good_acai','shared'].includes(payload.brand_scope)||!Number.isFinite(payload.amount)||payload.amount<=0){$('expenseMessage').textContent='Confira os campos e informe um valor maior que zero.';return}
+ $('expenseSave').disabled=true;
+ try{
+  let q;if(id)q=await db.from('expenses').update(payload).eq('id',id);
+  else{const {data:{user}}=await db.auth.getUser();q=await db.from('expenses').insert({...payload,created_by:user?.id||null})}
+  if(q.error)throw q.error;$('expenseMessage').textContent=id?'Despesa atualizada.':'Despesa cadastrada.';resetExpenseForm();await loadExpenses();
+ }catch(err){$('expenseMessage').textContent='Não foi possível salvar a despesa. '+(err.message||'');console.error(err)}
+ finally{$('expenseSave').disabled=false}
+});
 $('expenseCancelEdit').addEventListener('click',resetExpenseForm);
-$('expensesList').addEventListener('click',async e=>{const edit=e.target.closest('[data-expense-edit]'),del=e.target.closest('[data-expense-delete]');if(edit){const x=allExpenses.find(v=>v.id===edit.dataset.expenseEdit);if(!x)return;$('expenseId').value=x.id;$('expenseDate').value=x.expense_date;$('expenseDescription').value=x.description;$('expenseCategory').value=x.category;$('expenseType').value=x.expense_type;$('expenseAmount').value=x.amount;$('expenseNotes').value=x.notes||'';$('expenseFormTitle').textContent='Editar despesa';$('expenseSave').textContent='Salvar alterações';$('expenseCancelEdit').classList.remove('hidden');window.scrollTo({top:0,behavior:'smooth'})}if(del){const x=allExpenses.find(v=>v.id===del.dataset.expenseDelete);if(!x||!confirm('Excluir a despesa "'+x.description+'"?'))return;const {error}=await db.from('expenses').delete().eq('id',x.id);if(error){$('expenseMessage').textContent='Não foi possível excluir a despesa.';console.error(error)}else{$('expenseMessage').textContent='Despesa excluída.';await loadExpenses()}}});
+$('expensesList').addEventListener('click',async e=>{
+ const edit=e.target.closest('[data-expense-edit]'),del=e.target.closest('[data-expense-delete]');
+ if(edit){
+  const x=allExpenses.find(v=>v.id===edit.dataset.expenseEdit);if(!x)return;
+  $('expenseId').value=x.id;$('expenseDate').value=x.expense_date;$('expenseDescription').value=x.description;$('expenseBrandScope').value=x.brand_scope||'lanches_bem';$('expenseCategory').value=x.category;$('expenseType').value=x.expense_type;$('expenseAmount').value=x.amount;$('expenseNotes').value=x.notes||'';
+  $('expenseFormTitle').textContent='Editar despesa';$('expenseSave').textContent='Salvar alterações';$('expenseCancelEdit').classList.remove('hidden');window.scrollTo({top:0,behavior:'smooth'});
+ }
+ if(del){
+  const x=allExpenses.find(v=>v.id===del.dataset.expenseDelete);if(!x||!confirm('Excluir a despesa "'+x.description+'"?'))return;
+  const {error}=await db.from('expenses').delete().eq('id',x.id);
+  if(error){$('expenseMessage').textContent='Não foi possível excluir a despesa.';console.error(error)}else{$('expenseMessage').textContent='Despesa excluída.';await loadExpenses()}
+ }
+});
 $('expenseFilter').addEventListener('click',renderExpenses);
-$('expenseExport').addEventListener('click',()=>{if(!window.XLSX){alert('Biblioteca Excel indisponível.');return}const rows=expenseRange().map(x=>({Data:x.expense_date,Descricao:x.description,Categoria:x.category,Tipo:x.expense_type==='fixed'?'Fixa':'Variável',Valor:Number(x.amount),Observacoes:x.notes||''}));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'Despesas');XLSX.writeFile(wb,'lanches-bem-despesas-'+new Date().toISOString().slice(0,10)+'.xlsx')});
+$('expenseBrandFilter').addEventListener('change',renderExpenses);
+$('expenseExport').addEventListener('click',()=>{
+ if(!window.XLSX){alert('Biblioteca Excel indisponível.');return}
+ const rows=expenseRange().map(x=>({Data:x.expense_date,Marca:x.brand_scope==='good_acai'?'Good Açaí':x.brand_scope==='shared'?'Compartilhada':'LANCHES BEM',Descricao:x.description,Categoria:x.category,Tipo:x.expense_type==='fixed'?'Fixa':'Variável',Valor:Number(x.amount),Observacoes:x.notes||''}));
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'Despesas');XLSX.writeFile(wb,'despesas-multimarcas-'+new Date().toISOString().slice(0,10)+'.xlsx');
+});
 
 </script><script src="costing.js"></script><script src="multibrand-preview.js"></script></body></html>
