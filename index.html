@@ -506,6 +506,116 @@
     height: 50px;
   }
 }   
+  
+    /* GOOD AÇAÍ — prévia visual da segunda marca */
+    .store-switch {
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 0 15px;
+      border: 1px solid #6d28d9;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #7c3aed, #4c1d95);
+      color: #fff;
+      font-size: .84rem;
+      font-weight: 900;
+      box-shadow: 0 7px 18px rgba(91, 33, 182, .22);
+      transition: transform .18s ease, filter .18s ease;
+      white-space: nowrap;
+    }
+    .store-switch:hover { transform: translateY(-1px); filter: brightness(1.06); }
+    .store-switch[aria-pressed="true"] { border-color: #f0abfc; background: #fff; color: #5b21b6; }
+    body.good-acai-mode {
+      --orange: #7c3aed;
+      --orange-dark: #4c1d95;
+      --orange-light: #f3e8ff;
+      --cream: #fbf8ff;
+      --ink: #24143c;
+      --muted: #756582;
+      --line: #e8dcf5;
+      --shadow: 0 14px 34px rgba(76, 29, 149, .10);
+    }
+    body.good-acai-mode .site-header { border-bottom-color: #e7d8fb; background: rgba(251, 248, 255, .96); }
+    body.good-acai-mode .hero {
+      background:
+        radial-gradient(circle at 88% 12%, rgba(255,255,255,.20), transparent 26%),
+        radial-gradient(circle at 72% 100%, rgba(216,180,254,.22), transparent 30%),
+        linear-gradient(120deg, #3b0764, #6d28d9 58%, #a855f7);
+      box-shadow: 0 18px 44px rgba(76, 29, 149, .20);
+    }
+    body.good-acai-mode .hero::after { opacity: .13; }
+    body.good-acai-mode .info-icon { background: #f3e8ff; }
+    body.good-acai-mode .category-btn.active,
+    body.good-acai-mode .cart-trigger,
+    body.good-acai-mode .btn-add { background: #6d28d9; border-color: #6d28d9; }
+    body.good-acai-mode .product-price,
+    body.good-acai-mode .product-category,
+    body.good-acai-mode .section-kicker,
+    body.good-acai-mode .footer-social { color: #5b21b6; }
+    .good-acai-view { margin: 28px 0 54px; }
+    .good-acai-hero {
+      position: relative;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) minmax(220px, .7fr);
+      align-items: center;
+      gap: 24px;
+      padding: clamp(24px, 5vw, 48px);
+      border: 1px solid #e9d5ff;
+      border-radius: 28px;
+      background: linear-gradient(120deg, #3b0764 0%, #6d28d9 62%, #a855f7 100%);
+      color: #fff;
+      box-shadow: 0 18px 44px rgba(76, 29, 149, .17);
+    }
+    .good-acai-kicker {
+      display: inline-flex; padding: 7px 11px; border: 1px solid rgba(255,255,255,.35);
+      border-radius: 999px; background: rgba(255,255,255,.12); font-size: .75rem;
+      font-weight: 900; letter-spacing: .08em;
+    }
+    .good-acai-hero h2 { max-width: 600px; margin: 16px 0 10px; font-size: clamp(2rem, 5vw, 3.4rem); line-height: 1.03; letter-spacing: -.045em; }
+    .good-acai-hero p { max-width: 560px; margin: 0; color: rgba(255,255,255,.88); }
+    .good-acai-visual {
+      min-height: 220px; display: grid; place-items: center; align-content: center;
+      border: 1px solid rgba(255,255,255,.25); border-radius: 24px;
+      background: radial-gradient(circle, rgba(255,255,255,.20), rgba(255,255,255,.05) 68%);
+      text-align: center;
+    }
+    .good-acai-visual .bowl { font-size: clamp(5rem, 10vw, 7.5rem); line-height: 1.1; filter: drop-shadow(0 12px 14px rgba(24, 5, 46, .25)); }
+    .good-acai-visual strong { margin-top: 6px; font-size: 1rem; letter-spacing: .18em; }
+    .good-acai-visual small { color: rgba(255,255,255,.75); }
+    .good-acai-section-head { margin: 30px 0 16px; }
+    .good-acai-section-head span { color: #6d28d9; font-size: .72rem; font-weight: 950; letter-spacing: .14em; }
+    .good-acai-section-head h3 { margin: 4px 0 0; color: #2e174b; font-size: clamp(1.35rem, 3vw, 1.85rem); letter-spacing: -.03em; }
+    .good-acai-cards { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 16px; }
+    .good-acai-card { overflow: hidden; border: 1px solid #e9dff3; border-radius: 20px; background: #fff; box-shadow: 0 8px 22px rgba(55, 25, 87, .06); }
+    .good-acai-card-art { min-height: 130px; display: grid; place-items: center; background: linear-gradient(135deg, #f3e8ff, #faf5ff); font-size: 3.5rem; }
+    .good-acai-card-body { padding: 17px; }
+    .good-acai-card-body strong { display: block; color: #32164f; font-size: 1rem; }
+    .good-acai-card-body p { min-height: 3.2em; margin: 6px 0 12px; color: #756582; font-size: .82rem; }
+    .good-acai-tag { display: inline-flex; padding: 5px 9px; border-radius: 999px; background: #f3e8ff; color: #5b21b6; font-size: .7rem; font-weight: 850; }
+    .good-acai-card button { width: 100%; min-height: 40px; margin-top: 13px; border: 1px solid #ded0ef; border-radius: 11px; background: #f8f3ff; color: #5b21b6; font-weight: 850; cursor: default; }
+    .good-acai-customizer { margin-top: 20px; padding: clamp(18px, 3vw, 28px); border: 1px solid #e9dff3; border-radius: 22px; background: #fff; }
+    .good-acai-customizer h3 { margin: 0; color: #32164f; font-size: 1.2rem; }
+    .good-acai-customizer > p { margin: 5px 0 18px; color: #756582; font-size: .82rem; }
+    .good-acai-groups { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; }
+    .good-acai-group { padding: 15px; border: 1px solid #eee5f6; border-radius: 16px; background: #fcfaff; }
+    .good-acai-group strong { display: block; color: #4c1d95; font-size: .9rem; }
+    .good-acai-group small { display: block; margin-top: 3px; color: #82758f; }
+    .good-acai-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .good-acai-chip { padding: 7px 10px; border: 1px solid #e6d9f4; border-radius: 999px; background: #fff; color: #554168; font-size: .76rem; font-weight: 750; }
+    .good-acai-note { margin-top: 14px; padding: 12px 14px; border-radius: 13px; background: #f7f0ff; color: #5b4772; font-size: .78rem; }
+    .good-acai-return { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; margin-top: 20px; padding: 0 17px; border: 0; border-radius: 12px; background: #6d28d9; color: #fff; font-weight: 900; cursor: pointer; }
+    @media (max-width: 700px) {
+      .store-switch { min-height: 40px; padding: 0 10px; font-size: .76rem; }
+      .good-acai-hero { grid-template-columns: 1fr; }
+      .good-acai-visual { min-height: 165px; }
+      .good-acai-cards { grid-template-columns: 1fr; }
+      .good-acai-card-body p { min-height: 0; }
+      .good-acai-groups { grid-template-columns: 1fr; }
+    }
+
   </style>
 </head>
 <body>
@@ -536,6 +646,7 @@
   <circle cx="18" cy="6" r="1" fill="currentColor" stroke="none"/>
 </svg></span><span class="instagram-label">Instagram</span>
         </a>
+        <button id="goodAcaiSwitch" class="store-switch" type="button" aria-pressed="false">🍇 Good Açaí</button>
         <button class="cart-trigger" type="button" onclick="toggleCart(true)" aria-controls="cart-drawer" aria-expanded="false">
           <span aria-hidden="true">🛒</span> Carrinho <span id="cart-badge" class="cart-count">0</span>
         </button>
@@ -554,6 +665,42 @@
           <a class="btn-light" href="https://instagram.com/lanches_bem_mtz" target="_blank" rel="noopener noreferrer">Acompanhar no Instagram ↗</a>
         </div>
       </div>
+    </section>
+
+    <section id="goodAcaiView" class="good-acai-view hidden" aria-labelledby="goodAcaiTitle">
+      <div class="good-acai-hero">
+        <div>
+          <span class="good-acai-kicker">🍇 GOOD AÇAÍ • DO SEU JEITO</span>
+          <h2 id="goodAcaiTitle">Seu açaí, suas combinações.</h2>
+          <p>Uma experiência para montar seu copo, escolher os acompanhamentos e definir cada detalhe. Os produtos, tamanhos e valores serão cadastrados no painel administrativo.</p>
+        </div>
+        <div class="good-acai-visual" aria-label="Identidade visual Good Açaí">
+          <span class="bowl" aria-hidden="true">🥣</span>
+          <strong>GOOD AÇAÍ</strong>
+          <small>Monte do seu jeito</small>
+        </div>
+      </div>
+
+      <div class="good-acai-section-head">
+        <span>ESCOLHA COMO COMEÇAR</span>
+        <h3>Seu momento pede Good Açaí</h3>
+      </div>
+      <div class="good-acai-cards">
+        <article class="good-acai-card"><div class="good-acai-card-art" aria-hidden="true">🍇</div><div class="good-acai-card-body"><strong>Monte seu açaí</strong><p>Escolha o tamanho e personalize com os acompanhamentos disponíveis.</p><span class="good-acai-tag">Personalização por etapas</span><button type="button" disabled>Cadastro de produto em preparação</button></div></article>
+        <article class="good-acai-card"><div class="good-acai-card-art" aria-hidden="true">🥣</div><div class="good-acai-card-body"><strong>Combinações da casa</strong><p>Opções prontas que poderão ter composição e preço próprios.</p><span class="good-acai-tag">Receitas independentes</span><button type="button" disabled>Cadastro de produto em preparação</button></div></article>
+        <article class="good-acai-card"><div class="good-acai-card-art" aria-hidden="true">✨</div><div class="good-acai-card-body"><strong>Adicionais e extras</strong><p>Selecione quantidades e veja os valores antes de concluir o pedido.</p><span class="good-acai-tag">Adicionais configuráveis</span><button type="button" disabled>Cadastro de produto em preparação</button></div></article>
+      </div>
+
+      <section class="good-acai-customizer" aria-labelledby="goodAcaiCustomizerTitle">
+        <h3 id="goodAcaiCustomizerTitle">Como será a personalização</h3>
+        <p>Prévia do formato de escolha. Os grupos, opções, limites e preços serão totalmente editáveis pelo administrador.</p>
+        <div class="good-acai-groups">
+          <div class="good-acai-group"><strong>Grupo: Acompanhamentos</strong><small>Exemplos ilustrativos de opções</small><div class="good-acai-chips"><span class="good-acai-chip">Banana</span><span class="good-acai-chip">Granola</span><span class="good-acai-chip">Leite em pó</span><span class="good-acai-chip">Paçoca</span></div></div>
+          <div class="good-acai-group"><strong>Grupo: Adicionais</strong><small>Opções que poderão ter cobrança por unidade</small><div class="good-acai-chips"><span class="good-acai-chip">Leite condensado</span><span class="good-acai-chip">Creme de avelã</span><span class="good-acai-chip">Ovomaltine</span><span class="good-acai-chip">Frutas extras</span></div></div>
+        </div>
+        <div class="good-acai-note">Esta é uma prévia visual, não um cardápio ativo. Os itens acima são apenas exemplos de apresentação; ainda não existem produtos Good Açaí cadastrados e nenhum pedido de açaí será enviado nesta etapa.</div>
+      </section>
+      <button id="goodAcaiReturn" class="good-acai-return" type="button">← Voltar para LANCHES BEM</button>
     </section>
 
     
@@ -1356,6 +1503,89 @@ try {
     atualizarCampoTroco();
     carregarConfiguracaoFuncionamento();
     setInterval(carregarConfiguracaoFuncionamento, 60000);
+  </script>
+
+  <script>
+  (function () {
+    'use strict';
+    var activeBrand = 'lanches_bem';
+    var switchButton = document.getElementById('goodAcaiSwitch');
+    var returnButton = document.getElementById('goodAcaiReturn');
+    var preview = document.getElementById('goodAcaiView');
+    if (!switchButton || !preview) return;
+
+    var brandName = document.querySelector('.brand-name');
+    var brandSubtitle = document.querySelector('.brand-subtitle');
+    var brandLogo = document.querySelector('.brand img');
+    var heroEyebrow = document.querySelector('.hero .eyebrow');
+    var heroTitle = document.getElementById('hero-title');
+    var heroDescription = document.querySelector('.hero-content > p');
+    var heroPrimary = document.querySelector('.hero-actions .btn-primary');
+    var heroSecondary = document.querySelector('.hero-actions .btn-light');
+    var cartButton = document.querySelector('.cart-trigger');
+    var topStatus = document.querySelector('.top-status');
+    var infoStrip = document.querySelector('.info-strip');
+    var menuSection = document.getElementById('cardapio');
+    var siteFooter = document.querySelector('.site-footer');
+    var themeMeta = document.querySelector('meta[name="theme-color"]');
+    var titleBefore = document.title;
+    var original = {
+      name: brandName ? brandName.textContent : 'LANCHES BEM',
+      subtitle: brandSubtitle ? brandSubtitle.textContent : 'Sabor que dá vontade',
+      eyebrow: heroEyebrow ? heroEyebrow.textContent : '',
+      title: heroTitle ? heroTitle.textContent : '',
+      description: heroDescription ? heroDescription.textContent : '',
+      primaryText: heroPrimary ? heroPrimary.textContent : '',
+      primaryHref: heroPrimary ? heroPrimary.getAttribute('href') : '#cardapio'
+    };
+
+    function toggleHidden(element, hidden) {
+      if (element) element.classList.toggle('hidden', hidden);
+    }
+
+    function setBrand(brand) {
+      if (brand === activeBrand) return;
+      if (typeof carrinho !== 'undefined' && carrinho.length) {
+        var accepted = window.confirm('Ao trocar de marca, o carrinho atual será limpo para não misturar produtos. Continuar?');
+        if (!accepted) return;
+        carrinho = [];
+        if (typeof atualizarCarrinho === 'function') atualizarCarrinho();
+      }
+      activeBrand = brand;
+      var isAcai = brand === 'good_acai';
+      document.body.classList.toggle('good-acai-mode', isAcai);
+      toggleHidden(preview, !isAcai);
+      toggleHidden(infoStrip, isAcai);
+      toggleHidden(menuSection, isAcai);
+      toggleHidden(siteFooter, isAcai);
+      toggleHidden(topStatus, isAcai);
+      if (cartButton) toggleHidden(cartButton, isAcai);
+      if (brandLogo) toggleHidden(brandLogo, isAcai);
+      if (brandName) brandName.textContent = isAcai ? 'GOOD AÇAÍ' : original.name;
+      if (brandSubtitle) brandSubtitle.textContent = isAcai ? 'Monte do seu jeito' : original.subtitle;
+      if (heroEyebrow) heroEyebrow.textContent = isAcai ? '🍇 AÇAÍ DO SEU JEITO' : original.eyebrow;
+      if (heroTitle) heroTitle.textContent = isAcai ? 'Seu açaí, suas combinações.' : original.title;
+      if (heroDescription) heroDescription.textContent = isAcai
+        ? 'Conheça a Good Açaí: uma nova experiência dentro do mesmo site, com identidade própria e personalização.'
+        : original.description;
+      if (heroPrimary) {
+        heroPrimary.textContent = isAcai ? 'Conhecer a Good Açaí ↓' : original.primaryText;
+        heroPrimary.setAttribute('href', isAcai ? '#goodAcaiTitle' : original.primaryHref);
+      }
+      if (heroSecondary) toggleHidden(heroSecondary, isAcai);
+      switchButton.setAttribute('aria-pressed', String(isAcai));
+      switchButton.textContent = isAcai ? '🍔 LANCHES BEM' : '🍇 Good Açaí';
+      switchButton.setAttribute('aria-label', isAcai ? 'Voltar para Lanches Bem' : 'Abrir Good Açaí');
+      document.title = isAcai ? 'Good Açaí | Cardápio' : titleBefore;
+      if (themeMeta) themeMeta.setAttribute('content', isAcai ? '#6d28d9' : '#c85a0a');
+      if (isAcai) window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    switchButton.addEventListener('click', function () {
+      setBrand(activeBrand === 'good_acai' ? 'lanches_bem' : 'good_acai');
+    });
+    if (returnButton) returnButton.addEventListener('click', function () { setBrand('lanches_bem'); });
+  })();
   </script>
 </body>
 </html>
