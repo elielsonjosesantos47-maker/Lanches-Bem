@@ -1298,7 +1298,7 @@ async function carregarProdutosSupabase() {
             <span class="cart-line-name">${escaparHTML(item.nome)}</span>
             <span class="cart-line-price">${moeda(item.preco * item.qtd)}</span>
             ${item.promocao ? `<span class="cart-line-old-price">${moeda(item.precoOriginal * item.qtd)}</span><span style="display:block;color:#76685d;font-size:.72rem;margin-top:2px">${moeda(item.preco)} cada • ${escaparHTML(item.promocao.title)}</span>` : `<span style="display:block;color:#76685d;font-size:.72rem;margin-top:2px">${moeda(item.preco)} cada</span>`}
-            ${item.isGoodAcaiPreview ? `<span class="cart-line-customization">${escaparHTML(item.variantName || '')}${item.options?.length ? ' • ' + escaparHTML(item.options.map(o => o.quantity + 'x ' + o.name).join(', ')) : ''}</span>` : ''}
+            ${item.isGoodAcaiPreview ? `<span class="cart-line-customization">${escaparHTML(item.variantName || '')}${item.options?.length ? ' • ' + escaparHTML(item.options.map(o => o.quantity + 'x ' + o.name + (o.includedQuantity ? ' (' + o.includedQuantity + ' incluída(s))' : '') + (o.quantity > o.includedQuantity ? ' • extra ' + moeda((o.quantity - o.includedQuantity) * o.unitPrice) : '')).join(', ')) : ''}</span>` : ''}
           </div>
           <div class="qty-controls" aria-label="Quantidade de ${escaparHTML(item.nome)}">
             <button type="button" onclick='alterarQuantidade(${JSON.stringify(item.id)}, -1)' aria-label="Diminuir quantidade">−</button>
