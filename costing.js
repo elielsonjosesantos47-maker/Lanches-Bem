@@ -1,8 +1,34 @@
 (() => {
 'use strict';
 const $c = id => document.getElementById(id);
-const costingState = { items: [], recipes: [], products: [], settings: null, fixedExpenses: [], fixedExpenseTotal: 0 };
+const costingState = { brandId: 'lanches_bem', items: [], recipes: [], products: [], settings: null, fixedExpenses: [], fixedExpenseTotal: 0 };
 const COSTING_UNIT_LABELS = { g: 'g', ml: 'ml', un: 'un' };
+
+const COSTING_PREVIEW_KEY = 'goodAcaiCostingPreviewV1';
+function costingPreviewRead() {
+  try {
+    const value = JSON.parse(localStorage.getItem(COSTING_PREVIEW_KEY) || 'null');
+    if (value && typeof value === 'object') return value;
+  } catch (_) {}
+  return { items: [], recipes: [], expenses: [], settings: { card_fee_percent: 0, tax_percent: 0, desired_profit_percent: 0, expected_monthly_units: null } };
+}
+function costingPreviewSave(value) {
+  localStorage.setItem(COSTING_PREVIEW_KEY, JSON.stringify(value));
+}
+function costingIsGoodAcai() {
+  return costingState.brandId === 'good_acai';
+}
+function costingRenderPreviewExpenses() {
+  const body = $c('gaCostExpenseList');
+  if (!body) return;
+  const preview = costingPreviewRead();
+  body.innerHTML = (preview.expenses || []).slice().sort((a,b) => String(b.expense_date).localeCompare(String(a.expense_date))).map(expense =>
+    '<tr><td>' + esc(expense.expense_date) + '</td><td>' + esc(expense.description) + '</td><td>' +
+    (expense.expense_type === 'fixed' ? 'Fixa' : 'Variável') + '</td><td>' +
+    (expense.brand_scope === 'shared' ? 'Compartilhada • 50% por marca' : 'Good Açaí • 100%') +
+    '</td><td class="num">' + costingMoney(expense.amount) + '</td><td><button type="button" class="secondary" data-ga-cost-expense-delete="' + esc(expense.id) + '">Excluir</button></td></tr>'
+  ).join('') || '<tr><td colspan="6" class="empty">Nenhuma despesa Good Açaí cadastrada nesta prévia.</td></tr>';
+}
 
 function costingMoney(value) { return brl(Number(value) || 0); }
 function costingNumber(value) { const n = Number(value); return Number.isFinite(n) ? n : 0; }
@@ -168,19 +194,34 @@ function costingRenderSales() {
     $c('costSalesMessage').textContent = 'A data inicial não pode ser posterior à data final.';
     return;
   }
-  const validOrders = allOrders.filter(order => {
-    const orderDate = order.business_date || String(order.created_at || '').slice(0, 10);
-    return !isCancelled(order.status) && (!from || orderDate >= from) && (!to || orderDate <= to);
-  });
-  const validOrderIds = new Set(validOrders.map(order => order.id));
   const grouped = new Map();
-  for (const item of allItems) {
-    if (!validOrderIds.has(item.order_id)) continue;
-    const key = item.product_id || ('name:' + item.product_name);
-    const current = grouped.get(key) || { productId: item.product_id, name: item.product_name, units: 0, revenue: 0 };
-    current.units += costingNumber(item.quantity);
-    current.revenue += costingNumber(item.line_total);
-    grouped.set(key, current);
+  if (costingIsGoodAcai()) {
+    let previewOrders = [];
+    try { previewOrders = JSON.parse(localStorage.getItem('goodAcaiPreviewOrders') || '[]'); } catch (_) {}
+    previewOrders.filter(order => {
+      const orderDate = String(order.created_at || '').slice(0, 10);
+      return (!from || orderDate >= from) && (!to || orderDate <= to);
+    }).forEach(order => (order.lines || []).forEach(item => {
+      const key = item.product_id || ('name:' + item.name);
+      const current = grouped.get(key) || { productId: item.product_id, name: item.name, units: 0, revenue: 0 };
+      current.units += costingNumber(item.quantity);
+      current.revenue += costingNumber(item.line_total);
+      grouped.set(key, current);
+    }));
+  } else {
+    const validOrders = allOrders.filter(order => {
+      const orderDate = order.business_date || String(order.created_at || '').slice(0, 10);
+      return !isCancelled(order.status) && (!from || orderDate >= from) && (!to || orderDate <= to);
+    });
+    const validOrderIds = new Set(validOrders.map(order => order.id));
+    for (const item of allItems) {
+      if (!validOrderIds.has(item.order_id)) continue;
+      const key = item.product_id || ('name:' + item.product_name);
+      const current = grouped.get(key) || { productId: item.product_id, name: item.product_name, units: 0, revenue: 0 };
+      current.units += costingNumber(item.quantity);
+      current.revenue += costingNumber(item.line_total);
+      grouped.set(key, current);
+    }
   }
   const fixed = costingFixedAllocation();
   const feeRate = costingRates().fees;
@@ -216,6 +257,45 @@ function costingRenderSales() {
 async function costingLoad() {
   costingSetMessage('Carregando insumos, receitas, produtos e parâmetros...');
   const month = costingMonthRange();
+  if (costingIsGoodAcai()) {
+    const preview = costingPreviewRead();
+    const catalog = Array.isArray(window.goodAcaiPreviewCatalog) ? window.goodAcaiPreviewCatalog : [];
+    costingState.items = preview.items || [];
+    costingState.recipes = preview.recipes || [];
+    costingState.products = catalog.map(product => ({
+      id: product.id, name: product.name, category: product.category,
+      price: Number(product.price || product.sizes?.[0]?.price || 0),
+      visible: product.visible !== false, display_order: product.display_order || 1000
+    }));
+    costingState.settings = preview.settings || { card_fee_percent: 0, tax_percent: 0, desired_profit_percent: 0, expected_monthly_units: null };
+    costingState.fixedExpenses = (preview.expenses || []).filter(expense =>
+      expense.expense_type === 'fixed' && expense.expense_date >= month.from && expense.expense_date <= month.to
+    );
+    costingState.fixedExpenseTotal = costingState.fixedExpenses.reduce((sum, expense) =>
+      sum + costingNumber(expense.amount) * (expense.brand_scope === 'shared' ? 0.5 : 1), 0
+    );
+    $c('costCardFee').value = costingState.settings.card_fee_percent ?? 0;
+    $c('costTax').value = costingState.settings.tax_percent ?? 0;
+    $c('costTargetProfit').value = costingState.settings.desired_profit_percent ?? 0;
+    $c('costMonthlyUnits').value = costingState.settings.expected_monthly_units || '';
+    const range = costingMonthRange();
+    $c('costSalesFrom').value = $c('costSalesFrom').value || range.from;
+    $c('costSalesTo').value = $c('costSalesTo').value || range.to;
+    $c('gaCostExpensePanel')?.classList.remove('hidden');
+    if ($c('costingBrandNotice')) $c('costingBrandNotice').textContent = 'Good Açaí: custos, receitas e despesas ficam salvos somente nesta prévia local.';
+    costingRenderPreviewExpenses();
+    costingPopulateSelects();
+    costingRenderItems();
+    costingRenderOverview();
+    costingRenderRecipe();
+    costingRenderPricing();
+    costingRenderSales();
+    costingSetMessage('Good Açaí — dados demonstrativos locais. Despesas fixas alocadas nesta marca: ' + costingMoney(costingState.fixedExpenseTotal) + ' no mês atual (despesas compartilhadas rateadas em 50%).');
+    return;
+  }
+  $c('gaCostExpensePanel')?.classList.add('hidden');
+  if ($c('costingBrandNotice')) $c('costingBrandNotice').textContent = 'LANCHES BEM: dados reais da operação atual, preservados como estão.';
+
   const results = await Promise.all([
     db.from('cost_items').select('id,code,name,category,unit,package_quantity,package_cost,active,notes,created_at,updated_at').order('name'),
     db.from('product_recipe_items').select('id,product_id,cost_item_id,quantity,notes,created_at,updated_at'),
@@ -287,6 +367,20 @@ $c('costItemForm').addEventListener('submit', async event => {
   }
   $c('costItemSave').disabled = true;
   try {
+    if (costingIsGoodAcai()) {
+      const preview = costingPreviewRead();
+      const previewId = id || ('ga-cost-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8));
+      const existingIndex = preview.items.findIndex(item => item.id === previewId);
+      const itemPayload = { ...payload, id: previewId, active: existingItem ? existingItem.active : true };
+      if (existingIndex >= 0) preview.items[existingIndex] = itemPayload;
+      else preview.items.push(itemPayload);
+      costingPreviewSave(preview);
+      costingResetItemForm();
+      await costingLoad();
+      costingSwitchTab('items');
+      $c('costItemMessage').textContent = id ? 'Insumo Good Açaí atualizado na prévia local.' : 'Insumo Good Açaí cadastrado na prévia local.';
+      return;
+    }
     const result = id
       ? await db.from('cost_items').update(payload).eq('id', id).select('id').single()
       : await db.from('cost_items').insert(payload).select('id').single();
@@ -323,6 +417,14 @@ $c('costItemsList').addEventListener('click', async event => {
   if (toggle) {
     const item = costingState.items.find(x => x.id === toggle.dataset.costItemToggle);
     if (!item) return;
+    if (costingIsGoodAcai()) {
+      const preview = costingPreviewRead();
+      preview.items = preview.items.map(row => row.id === item.id ? { ...row, active: !row.active, updated_at: new Date().toISOString() } : row);
+      costingPreviewSave(preview);
+      await costingLoad();
+      costingSwitchTab('items');
+      return;
+    }
     const { error } = await db.from('cost_items').update({ active: !item.active, updated_at: new Date().toISOString() }).eq('id', item.id);
     if (error) { alert('Não foi possível alterar o status do insumo.'); console.error(error); return; }
     await costingLoad();
@@ -340,6 +442,19 @@ $c('costRecipeForm').addEventListener('submit', async event => {
     return;
   }
   const payload = { product_id: productId, cost_item_id: itemId, quantity, notes: $c('costRecipeNotes').value.trim() || null, updated_at: new Date().toISOString() };
+  if (costingIsGoodAcai()) {
+    const preview = costingPreviewRead();
+    const existing = preview.recipes.find(row => row.product_id === productId && row.cost_item_id === itemId);
+    if (existing) Object.assign(existing, payload);
+    else preview.recipes.push({ ...payload, id: 'ga-recipe-' + Date.now() });
+    costingPreviewSave(preview);
+    $c('costRecipeQuantity').value = '';
+    $c('costRecipeNotes').value = '';
+    await costingLoad();
+    costingSwitchTab('recipes');
+    $c('costRecipeMessage').textContent = 'Composição Good Açaí salva na prévia local.';
+    return;
+  }
   const { error } = await db.from('product_recipe_items').upsert(payload, { onConflict: 'product_id,cost_item_id' });
   if (error) { $c('costRecipeMessage').textContent = 'Não foi possível salvar a composição: ' + error.message; console.error(error); return; }
   $c('costRecipeQuantity').value = '';
@@ -351,6 +466,14 @@ $c('costRecipeForm').addEventListener('submit', async event => {
 $c('costRecipeList').addEventListener('click', async event => {
   const button = event.target.closest('[data-cost-recipe-delete]');
   if (!button || !confirm('Remover este item da ficha técnica?')) return;
+  if (costingIsGoodAcai()) {
+    const preview = costingPreviewRead();
+    preview.recipes = preview.recipes.filter(row => row.id !== button.dataset.costRecipeDelete);
+    costingPreviewSave(preview);
+    await costingLoad();
+    costingSwitchTab('recipes');
+    return;
+  }
   const { error } = await db.from('product_recipe_items').delete().eq('id', button.dataset.costRecipeDelete);
   if (error) { alert('Não foi possível remover o item da ficha.'); console.error(error); return; }
   await costingLoad();
@@ -371,11 +494,65 @@ $c('costingSettingsForm').addEventListener('submit', async event => {
     $c('costingSettingsMessage').textContent = 'Informe percentuais entre 0 e 99,99 e um volume mensal inteiro maior que zero.';
     return;
   }
+  if (costingIsGoodAcai()) {
+    const preview = costingPreviewRead();
+    preview.settings = {
+      card_fee_percent: payload.card_fee_percent,
+      tax_percent: payload.tax_percent,
+      desired_profit_percent: payload.desired_profit_percent,
+      expected_monthly_units: payload.expected_monthly_units,
+      updated_at: payload.updated_at
+    };
+    costingPreviewSave(preview);
+    $c('costingSettingsMessage').textContent = 'Parâmetros Good Açaí salvos na prévia local.';
+    await costingLoad();
+    return;
+  }
   const { error } = await db.from('costing_settings').upsert(payload, { onConflict: 'id' });
   if (error) { $c('costingSettingsMessage').textContent = 'Não foi possível salvar: ' + error.message; console.error(error); return; }
   $c('costingSettingsMessage').textContent = 'Parâmetros salvos.';
   await costingLoad();
 });
+$c('gaCostExpenseForm')?.addEventListener('submit', event => {
+  event.preventDefault();
+  const preview = costingPreviewRead();
+  const payload = {
+    id: 'ga-expense-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+    expense_date: $c('gaCostExpenseDate').value,
+    description: $c('gaCostExpenseDescription').value.trim(),
+    amount: Number($c('gaCostExpenseAmount').value),
+    expense_type: $c('gaCostExpenseType').value,
+    brand_scope: $c('gaCostExpenseScope').value
+  };
+  if (!payload.expense_date || !payload.description || !Number.isFinite(payload.amount) || payload.amount <= 0) {
+    $c('gaCostExpenseMessage').textContent = 'Informe data, descrição e valor válido.';
+    return;
+  }
+  preview.expenses.push(payload);
+  costingPreviewSave(preview);
+  $c('gaCostExpenseForm').reset();
+  $c('gaCostExpenseDate').value = costingLocalDate(new Date());
+  $c('gaCostExpenseMessage').textContent = 'Despesa salva somente na prévia local.';
+  void costingLoad();
+});
+$c('gaCostExpenseList')?.addEventListener('click', async event => {
+  const button = event.target.closest('[data-ga-cost-expense-delete]');
+  if (!button || !confirm('Excluir esta despesa somente da prévia local?')) return;
+  const preview = costingPreviewRead();
+  preview.expenses = preview.expenses.filter(expense => expense.id !== button.dataset.gaCostExpenseDelete);
+  costingPreviewSave(preview);
+  await costingLoad();
+});
+$c('costingBrandSelect')?.addEventListener('change', async event => {
+  costingState.brandId = event.target.value === 'good_acai' ? 'good_acai' : 'lanches_bem';
+  costingResetItemForm();
+  $c('costRecipeMessage').textContent = '';
+  try { await costingLoad(); } catch (error) {
+    console.error(error);
+    costingSetMessage('Não foi possível carregar os dados desta marca: ' + (error.message || ''), true);
+  }
+});
+$c('gaCostExpenseDate') && ($c('gaCostExpenseDate').value = costingLocalDate(new Date()));
 $c('costSalesApply').addEventListener('click', costingRenderSales);
 $c('costingExport').addEventListener('click', () => {
   if (!window.XLSX) { alert('Biblioteca de Excel indisponível.'); return; }
@@ -397,7 +574,7 @@ $c('costingExport').addEventListener('click', () => {
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(itemRows), 'Insumos');
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(recipeRows), 'Fichas tecnicas');
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(pricingRows), 'Precificacao');
-  XLSX.writeFile(wb, 'lanches-bem-custos-' + costingLocalDate(new Date()) + '.xlsx');
+  XLSX.writeFile(wb, (costingIsGoodAcai() ? 'good-acai-custos-' : 'lanches-bem-custos-') + costingLocalDate(new Date()) + '.xlsx');
 });
 
 })();
