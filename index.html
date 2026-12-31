@@ -922,6 +922,7 @@
     SUPABASE_URL,
     SUPABASE_PUBLISHABLE_KEY
   );
+  window.storefrontSupabaseClient = supabaseClient;
 
   let configuracaoFuncionamento = null;
 
@@ -961,6 +962,7 @@ async function carregarProdutosSupabase() {
         let catalogQuery = await supabaseClient
           .from('products')
           .select('id, name, category, description, ingredients, price, available, visible, image_url, display_order, product_promotions(id,title,kind,discount_type,discount_value,starts_at,ends_at,image_url)')
+          .eq('brand_id', 'lanches_bem')
           .eq('visible', true)
           .order('display_order', { ascending: true })
           .order('name', { ascending: true });
