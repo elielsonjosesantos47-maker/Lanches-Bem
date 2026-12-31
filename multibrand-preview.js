@@ -474,19 +474,17 @@
     const $ = id => document.getElementById(id);
 
     function lanchesBemStats() {
-      let orders = [];
-      try { orders = typeof allOrders !== 'undefined' ? allOrders.filter(order => order.brand_id !== 'good_acai') : []; } catch (_) {}
-      orders = orders.filter(order => !['cancelled', 'canceled'].includes(String(order.status || '').toLowerCase()));
-      const revenue = orders.reduce((sum, order) => sum + safeNumber(order.subtotal != null ? order.subtotal : order.total), 0);
+      const orders = (typeof allOrders !== 'undefined' ? allOrders : [])
+        .filter(order => order.brand_id === 'lanches_bem' && !['cancelled','canceled','cancelado','cancelada'].includes(String(order.status || '').toLowerCase()));
+      const revenue = orders.reduce((sum, order) => sum + safeNumber(order.total != null ? order.total : order.subtotal), 0);
       return { orders: orders.length, revenue };
     }
 
     function goodAcaiStats() {
-      const orders = readPreviewOrders();
-      return {
-        orders: orders.length,
-        revenue: orders.reduce((sum, order) => sum + safeNumber(order.total), 0)
-      };
+      const orders = (typeof allOrders !== 'undefined' ? allOrders : [])
+        .filter(order => order.brand_id === 'good_acai' && !['cancelled','canceled','cancelado','cancelada'].includes(String(order.status || '').toLowerCase()));
+      const revenue = orders.reduce((sum, order) => sum + safeNumber(order.total != null ? order.total : order.subtotal), 0);
+      return { orders: orders.length, revenue };
     }
 
     function renderFinance() {
@@ -511,33 +509,62 @@
         { name: 'Good Açaí', data: right }
       ].map(row => '<tr><td>' + row.name + '</td><td class="num">' + row.data.orders + '</td><td class="num">' + money(row.data.revenue) +
         '</td><td class="num">' + money(row.data.orders ? row.data.revenue / row.data.orders : 0) + '</td></tr>').join('');
-      $('brandDataNotice').textContent = 'LANCHES BEM: dados reais carregados pelo painel. Good Açaí: somente pedidos de demonstração deste navegador. O consolidado soma cada pedido uma única vez.';
+      $('brandDataNotice').textContent = 'Dados reais do Supabase. Pedidos e faturamento são separados por marca; o consolidado soma cada pedido uma única vez. O lucro permanece indisponível até cadastrar fichas técnicas e custos da Good Açaí.';
     }
 
     function resetForm() {
       $('gaAdminProductForm').reset();
       $('gaAdminProductId').value = '';
-      $('gaAdminSizes').value = '300 ml | 16,90\n500 ml | 22,90\n700 ml | 29,90';
-      $('gaAdminOptions').value = 'Acompanhamentos | Banana | 0,00 | 3 | 0 | 3 | 3\nAcompanhamentos | Granola | 0,00 | 3 | 0 | 3 | 3\nAdicionais pagos | Leite condensado | 2,00 | 3 | 0 | 8 | 0\nAdicionais pagos | Creme de avelã | 4,00 | 2 | 0 | 8 | 0';
+      $('gaAdminSizes').value = '';
+      $('gaAdminOptions').value = '';
       $('gaAdminEmoji').value = '🍇';
+      $('gaAdminImage').value = '';
       $('gaAdminAvailability').value = 'true';
       $('gaAdminVisibility').value = 'true';
       $('gaAdminFormTitle').textContent = 'Cadastrar produto Good Açaí';
       $('gaAdminSave').textContent = 'Salvar produto';
+      $('gaAdminMessage').textContent = '';
       editingId = null;
     }
 
     function renderProducts() {
-      const rows = catalog.filter(product => filter === 'all' || filter === 'good_acai');
+      const rows = catalog.slice().sort((a,b) => safeNumber(a.display_order)-safeNumber(b.display_order));
       $('gaAdminProductList').innerHTML = rows.map(product =>
         '<tr><td><strong>' + escapeHtml(product.name) + '</strong><br><small>' + escapeHtml(product.category) + '</small></td>' +
         '<td>' + product.sizes.map(size => escapeHtml(size.name) + ': ' + money(size.price)).join('<br>') + '</td>' +
         '<td>' + product.groups.reduce((sum, group) => sum + group.options.length, 0) + ' opções</td>' +
-        '<td>' + (product.available === false ? 'Esgotado' : (product.visible === false ? 'Oculto' : 'Ativo')) + '</td>' +
+        '<td>' + (product.available === false ? 'Esgotado' : (product.visible === false ? 'Arquivado/oculto' : 'Ativo')) + '</td>' +
         '<td><div class="actions"><button class="secondary" type="button" data-ga-admin-edit="' + escapeHtml(product.id) + '">Editar</button>' +
-        '<button class="secondary" type="button" data-ga-admin-delete="' + escapeHtml(product.id) + '">Excluir</button></div></td></tr>'
-      ).join('') || '<tr><td colspan="5" class="empty">Nenhum produto cadastrado.</td></tr>';
-      $('gaAdminProductCount').textContent = rows.length + ' produto(s) na prévia local.';
+        '<button class="secondary" type="button" data-ga-admin-delete="' + escapeHtml(product.id) + '">Arquivar</button></div></td></tr>'
+      ).join('') || '<tr><td colspan="5" class="empty">Nenhum produto cadastrado. Cadastre manualmente os produtos da Good Açaí.</td></tr>';
+      $('gaAdminProductCount').textContent = rows.length + ' produto(s) cadastrados no Supabase.';
+    }
+
+    async function loadAdminCatalog() {
+      const client = window.adminSupabaseClient;
+      if (!client) throw new Error('Conexão administrativa indisponível.');
+      const { data, error } = await client.from('products')
+        .select('id,name,category,description,price,image_url,available,visible,display_order,product_variants(id,name,price,is_default,active,display_order),product_option_groups(id,name,minimum_selections,maximum_selections,free_quantity,active,display_order,product_options(id,name,price_per_unit,max_quantity,active,display_order))')
+        .eq('brand_id', 'good_acai')
+        .order('display_order', { ascending: true });
+      if (error) throw error;
+      catalog = (data || []).map(product => ({
+        id: product.id, name: product.name, category: product.category,
+        description: product.description || '', emoji: '🍇', image_url: product.image_url || '',
+        available: product.available !== false, visible: product.visible !== false,
+        display_order: product.display_order || 100, price: Number(product.price || 0),
+        sizes: (product.product_variants || []).sort((a,b) => safeNumber(a.display_order)-safeNumber(b.display_order))
+          .map(row => ({ id: row.id, name: row.name, price: Number(row.price) })),
+        groups: (product.product_option_groups || []).sort((a,b) => safeNumber(a.display_order)-safeNumber(b.display_order))
+          .map(group => ({
+            id: group.id, name: group.name, minimum_selections: Number(group.minimum_selections || 0),
+            maximum_selections: Number(group.maximum_selections || 1), free_quantity: Number(group.free_quantity || 0),
+            options: (group.product_options || []).sort((a,b) => safeNumber(a.display_order)-safeNumber(b.display_order))
+              .map(option => ({ id: option.id, name: option.name, price_per_unit: Number(option.price_per_unit || 0), max_quantity: Number(option.max_quantity || 1) }))
+          }))
+      }));
+      window.goodAcaiPreviewCatalog = catalog;
+      renderProducts();
     }
 
     function setFilter(next) {
@@ -549,8 +576,8 @@
       $('gaAdminBrandHint').textContent = filter === 'lanches_bem'
         ? 'O catálogo LANCHES BEM continua sendo gerenciado pelo botão “Gerenciar cardápio”.'
         : filter === 'good_acai'
-          ? 'Você está editando somente o catálogo Good Açaí desta prévia. As alterações ficam salvas no navegador, sem atingir a produção.'
-          : 'Visão consolidada das duas marcas. Selecione Good Açaí para editar seus exemplos.';
+          ? 'Você está editando o catálogo real da Good Açaí no Supabase. Cadastre seus produtos manualmente.'
+          : 'Visão consolidada das duas marcas. Selecione Good Açaí para editar seu catálogo.';
       renderFinance();
       renderProducts();
     }
@@ -559,13 +586,16 @@
       setFilter(filter);
     }
 
-    openButton.addEventListener('click', () => {
+    openButton.addEventListener('click', async () => {
       ['mainDashboardView', 'productsView', 'expensesView', 'activityView', 'costingView'].forEach(id => {
         const node = $(id);
         if (node) node.classList.add('hidden');
       });
       view.classList.remove('hidden');
       render();
+      $('gaAdminMessage').textContent = 'Carregando catálogo Good Açaí...';
+      try { await loadAdminCatalog(); $('gaAdminMessage').textContent = ''; }
+      catch (error) { $('gaAdminMessage').textContent = 'Não foi possível carregar o catálogo: ' + error.message; console.error(error); }
     });
     $('brandBack').addEventListener('click', () => {
       view.classList.add('hidden');
@@ -599,53 +629,65 @@
       if (remove) {
         const id = remove.getAttribute('data-ga-admin-delete');
         const product = catalog.find(item => item.id === id);
-        if (!product || !confirm('Excluir "' + product.name + '" somente da prévia local?')) return;
-        catalog = catalog.filter(item => item.id !== id);
-        saveCatalog(catalog);
-        window.goodAcaiPreviewCatalog = catalog;
-        renderProducts();
+        if (!product || !confirm('Arquivar "' + product.name + '"? O histórico de pedidos será preservado.')) return;
+        const { error } = await window.adminSupabaseClient.from('products')
+          .update({ available: false, visible: false }).eq('id', id).eq('brand_id', 'good_acai');
+        if (error) { $('gaAdminMessage').textContent = 'Não foi possível arquivar: ' + error.message; return; }
+        await loadAdminCatalog();
+        $('gaAdminMessage').textContent = 'Produto arquivado. O histórico de pedidos foi preservado.';
       }
     });
-    $('gaAdminProductForm').addEventListener('submit', event => {
+    $('gaAdminProductForm').addEventListener('submit', async event => {
       event.preventDefault();
+      const saveButton = $('gaAdminSave');
       try {
         const name = $('gaAdminProductName').value.trim();
         const category = $('gaAdminCategory').value.trim();
         const sizes = parseSizes($('gaAdminSizes').value);
         const groups = parseOptions($('gaAdminOptions').value);
         if (!name || !category || !sizes.length) throw new Error('Informe nome, categoria e pelo menos um tamanho.');
-        const id = editingId || ('ga-' + slug(name) + '-' + Date.now());
+        const existing = catalog.find(item => item.id === editingId);
         const product = {
-          id, name, category, description: $('gaAdminDescription').value.trim(),
-          emoji: $('gaAdminEmoji').value.trim() || '🍇',
+          name, category, description: $('gaAdminDescription').value.trim(),
           image_url: $('gaAdminImage').value.trim(),
           available: $('gaAdminAvailability').value === 'true',
           visible: $('gaAdminVisibility').value === 'true',
-          display_order: editingId ? safeNumber(catalog.find(item => item.id === editingId)?.display_order) : catalog.length * 10 + 10,
-          sizes, price: sizes[0].price, groups
+          display_order: existing ? safeNumber(existing.display_order) : catalog.length * 10 + 10
         };
-        const existingIndex = catalog.findIndex(item => item.id === id);
-        if (existingIndex >= 0) catalog[existingIndex] = product;
-        else catalog.push(product);
-        saveCatalog(catalog);
-        window.goodAcaiPreviewCatalog = catalog;
-        $('gaAdminMessage').textContent = 'Produto salvo na prévia local. Atualize a aba do cardápio para visualizar as alterações.';
+        const variants = sizes.map((size, index) => ({
+          name: size.name, price: size.price, is_default: index === 0, active: true, display_order: index * 10 + 10
+        }));
+        const optionGroups = groups.map((group, index) => ({
+          name: group.name, minimum_selections: group.minimum_selections,
+          maximum_selections: group.maximum_selections, free_quantity: group.free_quantity,
+          active: true, display_order: index * 10 + 10,
+          options: group.options.map((option, optionIndex) => ({
+            name: option.name, price_per_unit: option.price_per_unit,
+            max_quantity: option.max_quantity, active: true, display_order: optionIndex * 10 + 10
+          }))
+        }));
+        saveButton.disabled = true;
+        saveButton.textContent = 'Salvando...';
+        const { data, error } = await window.adminSupabaseClient.rpc('admin_save_good_acai_product', {
+          p_product_id: editingId || null, p_product: product, p_sizes: variants, p_groups: optionGroups
+        });
+        if (error) throw error;
+        await loadAdminCatalog();
+        $('gaAdminMessage').textContent = 'Produto salvo no Supabase. O cardápio público será atualizado ao recarregar.';
         $('gaAdminMessage').style.color = '#18794e';
         resetForm();
-        renderProducts();
       } catch (error) {
-        $('gaAdminMessage').textContent = error.message;
+        $('gaAdminMessage').textContent = error.message || 'Não foi possível salvar o produto.';
         $('gaAdminMessage').style.color = '#b42318';
+      } finally {
+        saveButton.disabled = false;
+        saveButton.textContent = editingId ? 'Salvar alterações' : 'Salvar produto';
       }
-    });
-    $('gaAdminClearDemoOrders').addEventListener('click', () => {
-      if (!confirm('Limpar somente os pedidos de demonstração salvos neste navegador?')) return;
-      localStorage.removeItem(ORDERS_KEY);
-      renderFinance();
     });
     $('gaAdminOpenLanches').addEventListener('click', () => $('productsOpen').click());
     resetForm();
     render();
+    loadAdminCatalog().catch(error => console.error('Erro ao carregar catálogo Good Açaí:', error));
   }
 
   setupStorefront();
