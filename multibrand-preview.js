@@ -272,7 +272,7 @@
       if (!size) { renderConfigurator('Escolha um tamanho.'); return; }
       const randomId = window.crypto && crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random();
       const item = {
-        id: 'ga-' + randomId, dbId: null, brand_id: 'good_acai', isGoodAcaiPreview: true,
+        id: 'ga-' + randomId, dbId: null, productId: activeProduct.id, brand_id: 'good_acai', isGoodAcaiPreview: true,
         nome: activeProduct.name, preco: selection.total, precoOriginal: selection.total,
         precoBase: selection.base, qtd: 1, variantId: size.id, variantName: size.name,
         options: selection.options
@@ -341,7 +341,7 @@
         created_at: new Date().toISOString(), total,
         item_count: currentCart.reduce((sum, item) => sum + safeNumber(item.qtd), 0),
         lines: currentCart.map(item => ({
-          name: item.nome, variant: item.variantName || '', quantity: item.qtd,
+          product_id: item.productId || null, name: item.nome, variant: item.variantName || '', quantity: item.qtd,
           unit_price: item.preco, line_total: item.preco * item.qtd,
           options: (item.options || []).map(option => ({
             name: option.name, group_name: option.groupName, quantity: option.quantity,
