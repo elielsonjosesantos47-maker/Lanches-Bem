@@ -1,19 +1,11 @@
 (function () {
   'use strict';
 
-  const CATALOG_KEY = 'goodAcaiCatalogPreviewV1';
-  const ORDERS_KEY = 'goodAcaiPreviewOrders';
-  const DEFAULT_CATALOG = [];
-
-  const clone = value => JSON.parse(JSON.stringify(value));
   const escapeHtml = value => String(value == null ? '' : value).replace(/[&<>"']/g, char => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   })[char]);
   const money = value => Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   const safeNumber = value => Number.isFinite(Number(value)) ? Number(value) : 0;
-
-  function readCatalog() { return []; }
-  function saveCatalog() { /* Catálogo Good Açaí agora é persistido no Supabase. */ }
 
   let catalog = [];
   window.goodAcaiPreviewCatalog = catalog;
@@ -692,11 +684,4 @@
 
   setupStorefront();
   setupAdmin();
-  window.addEventListener('storage', event => {
-    if (event.key === CATALOG_KEY) {
-      catalog = readCatalog();
-      window.goodAcaiPreviewCatalog = catalog;
-      if (typeof window.renderGoodAcaiCatalog === 'function') window.renderGoodAcaiCatalog();
-    }
-  });
 })();
