@@ -1641,22 +1641,6 @@ try {
       if (isAcai) window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    var demoQuantities = { banana: 0, granola: 0, 'leite-po': 0, 'leite-condensado': 0, 'creme-avelã': 0 };
-    var demoOutputs = { banana: 'gaQtyBanana', granola: 'gaQtyGranola', 'leite-po': 'gaQtyLeitePo', 'leite-condensado': 'gaQtyLeiteCondensado', 'creme-avelã': 'gaQtyCremeAvela' };
-    preview.addEventListener('click', function (event) {
-      var control = event.target.closest('[data-ga-qty]');
-      if (!control) return;
-      var key = control.getAttribute('data-ga-qty');
-      if (!Object.prototype.hasOwnProperty.call(demoQuantities, key)) return;
-      var delta = Number(control.getAttribute('data-ga-delta'));
-      demoQuantities[key] = Math.max(0, Math.min(3, demoQuantities[key] + delta));
-      var output = document.getElementById(demoOutputs[key]);
-      if (output) output.textContent = String(demoQuantities[key]);
-      var total = Object.keys(demoQuantities).reduce(function (sum, item) { return sum + demoQuantities[item]; }, 0);
-      var summary = document.getElementById('goodAcaiSelectedSummary');
-      if (summary) summary.textContent = 'Adicionais selecionados: ' + total + (total === 1 ? ' unidade' : ' unidades');
-    });
-
     if (entryButton) entryButton.addEventListener('click', function () { setBrand('good_acai'); });
     if (returnButton) returnButton.addEventListener('click', function () { setBrand('lanches_bem'); });
   })();
