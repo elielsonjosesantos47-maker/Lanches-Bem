@@ -585,7 +585,7 @@
       $('mainDashboardView').classList.remove('hidden');
     });
     document.querySelectorAll('[data-brand-filter]').forEach(button => button.addEventListener('click', () => setFilter(button.getAttribute('data-brand-filter'))));
-    $('gaAdminNew').addEventListener('click', () => { resetForm(); $('gaAdminProductName').focus(); });
+    // O formulário já abre pronto para um novo cadastro; a ação de limpar usa gaAdminCancel.
     $('gaAdminCancel').addEventListener('click', resetForm);
     $('gaAdminProductList').addEventListener('click', event => {
       const edit = event.target.closest('[data-ga-admin-edit]');
