@@ -1638,7 +1638,7 @@ try {
       if (themeMeta) themeMeta.setAttribute('content', isAcai ? '#6d28d9' : '#c85a0a');
       if (isAcai && window.renderGoodAcaiCatalog) window.renderGoodAcaiCatalog();
       if (typeof atualizarCarrinho === 'function') atualizarCarrinho();
-      if (isAcai) window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     if (entryButton) entryButton.addEventListener('click', function () { setBrand('good_acai'); });
