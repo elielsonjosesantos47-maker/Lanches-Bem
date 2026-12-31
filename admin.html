@@ -241,6 +241,7 @@
     <h2 style="margin-bottom:5px">Ficha técnica, custos e rentabilidade</h2>
     <p class="muted" style="margin:0">Cadastre insumos e embalagens, monte as receitas dos produtos e acompanhe custos, preços sugeridos e vendas usando os pedidos do site.</p>
     <p id="costingMessage" class="status" aria-live="polite">Os dados desta área são privados e visíveis somente ao administrador.</p>
+    <div class="costing-form-grid" style="grid-template-columns:minmax(220px,320px) 1fr;align-items:end;margin:12px 0"><div><label for="costingBrandSelect">Marca em edição</label><select id="costingBrandSelect"><option value="lanches_bem">LANCHES BEM</option><option value="good_acai">Good Açaí</option></select></div><p class="muted" id="costingBrandNotice" style="margin:0;font-size:12px">Ficha técnica, insumos e parâmetros da LANCHES BEM.</p></div>
     <nav class="costing-tabs" aria-label="Seções de ficha técnica">
       <button type="button" class="costing-tab active" data-cost-tab="overview">Visão geral</button>
       <button type="button" class="costing-tab secondary" data-cost-tab="items">Insumos</button>
@@ -273,6 +274,20 @@
       <div class="tablewrap"><table><thead><tr><th>Produto</th><th class="num">Custo direto</th><th class="num">Preço atual</th><th class="num">Margem estimada</th><th>Status</th></tr></thead><tbody id="costOverviewProducts"><tr><td colspan="5" class="empty">Carregando...</td></tr></tbody></table></div>
     </section>
     <p class="status">Importante: o custo e o lucro das vendas anteriores são estimativas recalculadas com as fichas técnicas e os parâmetros atuais. O sistema ainda não guarda uma cópia histórica do custo de cada receita no momento da venda.</p>
+  </section>
+
+  <section id="gaCostExpensePanel" class="panel hidden" style="margin:0 0 14px">
+    <h2>Despesas Good Açaí e compartilhadas</h2>
+    <p class="muted">Cadastre despesas nesta prévia local. Gastos compartilhados são rateados em 50% para cada marca na simulação; no consolidado, entram uma única vez.</p>
+    <form id="gaCostExpenseForm" class="costing-form-grid">
+      <div><label for="gaCostExpenseDate">Data</label><input id="gaCostExpenseDate" type="date" required></div>
+      <div><label for="gaCostExpenseDescription">Descrição</label><input id="gaCostExpenseDescription" maxlength="120" required placeholder="Ex.: Energia"></div>
+      <div><label for="gaCostExpenseAmount">Valor (R$)</label><input id="gaCostExpenseAmount" type="number" min="0.01" step="0.01" required></div>
+      <div><label for="gaCostExpenseType">Tipo</label><select id="gaCostExpenseType"><option value="fixed">Fixa</option><option value="variable">Variável</option></select></div>
+      <div><label for="gaCostExpenseScope">Responsabilidade</label><select id="gaCostExpenseScope"><option value="good_acai">Good Açaí</option><option value="shared">Compartilhada</option></select></div>
+      <div class="full actions"><button type="submit">Registrar despesa de prévia</button><span id="gaCostExpenseMessage" class="status" aria-live="polite"></span></div>
+    </form>
+    <div class="tablewrap"><table><thead><tr><th>Data</th><th>Descrição</th><th>Tipo</th><th>Rateio</th><th class="num">Valor</th><th>Ação</th></tr></thead><tbody id="gaCostExpenseList"></tbody></table></div>
   </section>
 
   <section id="costingPanelItems" class="costing-panel hidden">
