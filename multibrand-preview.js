@@ -463,7 +463,9 @@
       const group = groups.get(key);
       if (group.free_quantity !== freeQuantity || group.minimum_selections !== minimumSelections || group.maximum_selections !== maximumSelections) throw new Error('Repita os mesmos limites e a mesma quantidade grátis em todas as linhas do mesmo grupo.');
       group.options.push({
-        id: slug(optionName) + '-' + group.options.length, name: optionName,
+        // Inclui o grupo no identificador para impedir colisões quando duas categorias
+        // diferentes usam o mesmo nome de adicional.
+        id: key + '-' + slug(optionName) + '-' + group.options.length, name: optionName,
         price_per_unit: unitPrice, max_quantity: maxQuantity
       });
     });
