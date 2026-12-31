@@ -527,6 +527,31 @@
     }
     .store-switch:hover { transform: translateY(-1px); filter: brightness(1.06); }
     .store-switch[aria-pressed="true"] { border-color: #f0abfc; background: #fff; color: #5b21b6; }
+    .store-switch { min-height: 50px; padding: 0 20px; font-size: .92rem; letter-spacing: .01em; box-shadow: 0 9px 22px rgba(91, 33, 182, .28); }
+    .good-acai-entry {
+      position: relative; display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 22px;
+      overflow: hidden; margin: -8px 0 34px; padding: 24px clamp(20px,4vw,34px);
+      border: 1px solid #7e22ce; border-radius: 22px;
+      color: #fff; background: linear-gradient(112deg,#3b0764 0%,#6d28d9 58%,#9333ea 100%);
+      box-shadow: 0 14px 32px rgba(91,33,182,.19);
+    }
+    .good-acai-entry::after { content: "🍇"; position: absolute; right: 150px; bottom: -28px; font-size: 108px; opacity: .13; pointer-events: none; }
+    .good-acai-entry-copy { position: relative; z-index: 1; }
+    .good-acai-entry-kicker { display: inline-block; margin-bottom: 5px; color: #e9d5ff; font-size: .72rem; font-weight: 950; letter-spacing: .13em; }
+    .good-acai-entry h2 { margin: 0; font-size: clamp(1.35rem,3vw,1.9rem); line-height: 1.12; letter-spacing: -.035em; }
+    .good-acai-entry p { margin: 7px 0 0; max-width: 620px; color: rgba(255,255,255,.88); font-size: .9rem; }
+    .good-acai-entry-button { position: relative; z-index: 1; min-height: 50px; display: inline-flex; align-items: center; justify-content: center; gap: 9px; padding: 0 20px; border: 0; border-radius: 14px; background: #fff; color: #5b21b6; font-weight: 950; white-space: nowrap; box-shadow: 0 7px 18px rgba(30,10,55,.20); transition: transform .18s ease,filter .18s ease; }
+    .good-acai-entry-button:hover { transform: translateY(-2px); filter: brightness(1.04); }
+    .good-acai-entry-button:focus-visible,.store-switch:focus-visible { outline: 3px solid #f0abfc; outline-offset: 3px; }
+    @media (max-width: 620px) {
+      .header-inner { flex-wrap: wrap; padding: 9px 0 11px; }
+      .header-actions { width: 100%; justify-content: space-between; gap: 8px; }
+      .store-switch { flex: 1; min-height: 46px; padding: 0 10px; font-size: .86rem; }
+      .cart-trigger { min-height: 46px; }
+      .good-acai-entry { grid-template-columns: 1fr; gap: 15px; margin: 0 0 25px; padding: 21px; }
+      .good-acai-entry-button { width: 100%; }
+      .good-acai-entry::after { right: 10px; bottom: 30px; font-size: 86px; }
+    }
     body.good-acai-mode {
       --orange: #7c3aed;
       --orange-dark: #4c1d95;
@@ -672,6 +697,15 @@
           <a class="btn-light" href="https://instagram.com/lanches_bem_mtz" target="_blank" rel="noopener noreferrer">Acompanhar no Instagram ↗</a>
         </div>
       </div>
+    </section>
+
+    <section id="goodAcaiEntry" class="good-acai-entry" aria-label="Acesse o cardápio Good Açaí">
+      <div class="good-acai-entry-copy">
+        <span class="good-acai-entry-kicker">NOVIDADE • SEGUNDA MARCA</span>
+        <h2>Seu momento também pede açaí.</h2>
+        <p>Conheça a Good Açaí: escolha seu tamanho, monte suas combinações e descubra uma nova experiência no mesmo site.</p>
+      </div>
+      <button id="goodAcaiEntryButton" class="good-acai-entry-button" type="button">🍇 ENTRAR NA GOOD AÇAÍ <span aria-hidden="true">→</span></button>
     </section>
 
     <section id="goodAcaiView" class="good-acai-view hidden" aria-labelledby="goodAcaiTitle">
@@ -1519,6 +1553,8 @@ try {
     var switchButton = document.getElementById('goodAcaiSwitch');
     var returnButton = document.getElementById('goodAcaiReturn');
     var preview = document.getElementById('goodAcaiView');
+    var brandEntry = document.getElementById('goodAcaiEntry');
+    var entryButton = document.getElementById('goodAcaiEntryButton');
     if (!switchButton || !preview) return;
 
     var brandName = document.querySelector('.brand-name');
@@ -1562,6 +1598,7 @@ try {
       var isAcai = brand === 'good_acai';
       document.body.classList.toggle('good-acai-mode', isAcai);
       toggleHidden(preview, !isAcai);
+      toggleHidden(brandEntry, isAcai);
       toggleHidden(infoStrip, isAcai);
       toggleHidden(menuSection, isAcai);
       toggleHidden(siteFooter, isAcai);
@@ -1607,6 +1644,7 @@ try {
     switchButton.addEventListener('click', function () {
       setBrand(activeBrand === 'good_acai' ? 'lanches_bem' : 'good_acai');
     });
+    if (entryButton) entryButton.addEventListener('click', function () { setBrand('good_acai'); });
     if (returnButton) returnButton.addEventListener('click', function () { setBrand('lanches_bem'); });
   })();
   </script>
