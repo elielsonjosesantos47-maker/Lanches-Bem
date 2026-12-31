@@ -512,7 +512,6 @@
       $('gaAdminProductId').value = '';
       $('gaAdminSizes').value = '';
       $('gaAdminOptions').value = '';
-      $('gaAdminEmoji').value = '🍇';
       $('gaAdminImage').value = '';
       $('gaAdminAvailability').value = 'true';
       $('gaAdminVisibility').value = 'true';
@@ -614,7 +613,6 @@
         $('gaAdminCategory').value = product.category;
         $('gaAdminDescription').value = product.description || '';
 
-        $('gaAdminEmoji').value = product.emoji || '🍇';
         $('gaAdminImage').value = product.image_url || '';
         $('gaAdminSizes').value = formatSizes(product);
         $('gaAdminOptions').value = formatOptions(product);
