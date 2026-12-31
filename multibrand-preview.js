@@ -465,19 +465,17 @@
     let editingId = null;
     const $ = id => document.getElementById(id);
 
-    function lanchesBemStats() {
+    function statsForBrand(brandId) {
       const orders = (typeof allOrders !== 'undefined' ? allOrders : [])
-        .filter(order => order.brand_id === 'lanches_bem' && !['cancelled','canceled','cancelado','cancelada'].includes(String(order.status || '').toLowerCase()));
+        .filter(order => order.brand_id === brandId && !['cancelled','canceled','cancelado','cancelada'].includes(String(order.status || '').toLowerCase()));
       const revenue = orders.reduce((sum, order) => sum + safeNumber(order.total != null ? order.total : order.subtotal), 0);
-      return { orders: orders.length, revenue };
+      const expenses = (typeof allExpenses !== 'undefined' ? allExpenses : [])
+        .filter(expense => expense.brand_scope === brandId)
+        .reduce((sum, expense) => sum + safeNumber(expense.amount), 0);
+      return { orders: orders.length, revenue, expenses, balance: revenue - expenses };
     }
-
-    function goodAcaiStats() {
-      const orders = (typeof allOrders !== 'undefined' ? allOrders : [])
-        .filter(order => order.brand_id === 'good_acai' && !['cancelled','canceled','cancelado','cancelada'].includes(String(order.status || '').toLowerCase()));
-      const revenue = orders.reduce((sum, order) => sum + safeNumber(order.total != null ? order.total : order.subtotal), 0);
-      return { orders: orders.length, revenue };
-    }
+    function lanchesBemStats() { return statsForBrand('lanches_bem'); }
+    function goodAcaiStats() { return statsForBrand('good_acai'); }
 
     function renderFinance() {
       const left = lanchesBemStats();
@@ -485,11 +483,15 @@
       const selected = filter === 'lanches_bem' ? [left] : filter === 'good_acai' ? [right] : [left, right];
       const revenue = selected.reduce((sum, item) => sum + item.revenue, 0);
       const orders = selected.reduce((sum, item) => sum + item.orders, 0);
+      const selectedScopes = filter === 'all' ? ['lanches_bem','good_acai','shared'] : [filter];
+      const expenses = (typeof allExpenses !== 'undefined' ? allExpenses : [])
+        .filter(expense => selectedScopes.includes(expense.brand_scope))
+        .reduce((sum, expense) => sum + safeNumber(expense.amount), 0);
       $('brandRevenue').textContent = money(revenue);
       $('brandOrders').textContent = String(orders);
       $('brandTicket').textContent = money(orders ? revenue / orders : 0);
-      $('brandProfit').textContent = '—';
-      $('brandProfitNote').textContent = 'Lucro não calculado: os custos reais por marca ainda não foram carregados nesta prévia.';
+      $('brandProfit').textContent = money(revenue - expenses);
+      $('brandProfitNote').textContent = 'Saldo parcial: faturamento menos despesas registradas. Ainda não inclui custo dos insumos/fichas técnicas; despesas compartilhadas entram somente no consolidado.';
       const max = Math.max(left.revenue, right.revenue, 1);
       $('brandCompareChart').innerHTML = [
         { label: 'LANCHES BEM', value: left.revenue, color: '#c85a0a' },
@@ -500,8 +502,9 @@
         { name: 'LANCHES BEM', data: left },
         { name: 'Good Açaí', data: right }
       ].map(row => '<tr><td>' + row.name + '</td><td class="num">' + row.data.orders + '</td><td class="num">' + money(row.data.revenue) +
-        '</td><td class="num">' + money(row.data.orders ? row.data.revenue / row.data.orders : 0) + '</td></tr>').join('');
-      $('brandDataNotice').textContent = 'Dados reais do Supabase. Pedidos e faturamento são separados por marca; o consolidado soma cada pedido uma única vez. O lucro permanece indisponível até cadastrar fichas técnicas e custos da Good Açaí.';
+        '</td><td class="num">' + money(row.data.orders ? row.data.revenue / row.data.orders : 0) + '</td><td class="num">' + money(row.data.expenses) +
+        '</td><td class="num">' + money(row.data.balance) + '</td></tr>').join('');
+      $('brandDataNotice').textContent = 'Dados reais do Supabase. Despesas são classificadas por marca; despesas compartilhadas aparecem no consolidado. O saldo é parcial e não inclui custo de insumos ainda não registrado.';
     }
 
     function resetForm() {
@@ -584,6 +587,9 @@
         if (node) node.classList.add('hidden');
       });
       view.classList.remove('hidden');
+      if (typeof loadExpenses === 'function') {
+        try { await loadExpenses(); } catch (error) { console.error('Não foi possível carregar despesas para o comparativo:', error); }
+      }
       render();
       $('gaAdminMessage').textContent = 'Carregando catálogo Good Açaí...';
       try { await loadAdminCatalog(); $('gaAdminMessage').textContent = ''; }
