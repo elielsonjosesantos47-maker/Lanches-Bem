@@ -126,7 +126,7 @@
     const orderModal = document.getElementById('ga-order-confirmation');
 
     function visibleProducts() {
-      return catalog.filter(product => product.visible !== false && product.available !== false)
+      return catalog.filter(product => product.visible !== false)
         .sort((a, b) => safeNumber(a.display_order) - safeNumber(b.display_order));
     }
 
@@ -157,10 +157,11 @@
         const image = typeof product.image_url === 'string' && /^https:\/\/[^\s"'<>]+$/i.test(product.image_url)
           ? '<img src="' + escapeHtml(product.image_url) + '" alt="" style="width:100%;height:100%;object-fit:cover" loading="lazy">'
           : '<span aria-hidden="true">' + escapeHtml(product.emoji || '🍇') + '</span>';
+        const unavailable = product.available === false;
         return '<article class="ga-product-card"><div class="ga-product-art">' + image + '</div><div class="ga-product-body">' +
           '<span class="ga-product-category">' + escapeHtml(product.category) + '</span><h4>' + escapeHtml(product.name) + '</h4>' +
           '<p>' + escapeHtml(product.description || '') + '</p><div class="ga-product-bottom"><span class="ga-product-price">A partir de ' + money(minPrice) +
-          '</span><button class="ga-primary-button" type="button" data-ga-product="' + escapeHtml(product.id) + '">Personalizar</button></div></div></article>';
+          '</span><button class="ga-primary-button" type="button" data-ga-product="' + escapeHtml(product.id) + '" ' + (unavailable ? 'disabled' : '') + '>' + (unavailable ? 'Esgotado' : 'Personalizar') + '</button></div></div></article>';
       }).join('');
     }
 
@@ -329,7 +330,7 @@
       const total = currentCart.reduce((sum, item) => sum + safeNumber(item.preco) * safeNumber(item.qtd), 0);
       const summary = document.getElementById('ga-order-summary');
       summary.innerHTML = currentCart.map(item => {
-        const optionSummary = (item.options || []).map(option => option.quantity + 'x ' + escapeHtml(option.name)).join(', ');
+        const optionSummary = (item.options || []).map(option => option.quantity + 'x ' + escapeHtml(option.name) + (option.includedQuantity ? ' (' + option.includedQuantity + ' incluída(s))' : '') + (option.quantity > option.includedQuantity ? ' • extra: ' + money((option.quantity - option.includedQuantity) * option.unitPrice) : '')).join('<br>');
         return '<div><span>' + item.qtd + 'x ' + escapeHtml(item.nome) + (item.variantName ? ' • ' + escapeHtml(item.variantName) : '') +
           (optionSummary ? '<br><small>' + optionSummary + '</small>' : '') + '</span><strong>' + money(item.preco * item.qtd) + '</strong></div>';
       }).join('') + '<div class="total"><span>Total demonstrativo</span><strong>' + money(total) + '</strong></div>';
