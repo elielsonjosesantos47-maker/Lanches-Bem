@@ -679,7 +679,6 @@
     $('gaAdminOpenLanches').addEventListener('click', () => $('productsOpen').click());
     resetForm();
     render();
-    loadAdminCatalog().catch(error => console.error('Erro ao carregar catálogo Good Açaí:', error));
   }
 
   setupStorefront();
